@@ -238,3 +238,13 @@ def test_vuelve_a_dividir_si_el_texto_unido_mide_mas_que_sus_partes(unit):
 
     assert_within_size(chunks, 128)
     assert " ".join(c.text for c in chunks).split() == (unit * 400).split()
+
+
+@pytest.mark.parametrize("size, overlap", [(128, 20), (512, 50)])
+def test_el_overlap_tampoco_se_supera_en_el_texto_enviado(size, overlap):
+    text = "".join(f"Punto {i}.\n\n" for i in range(900))
+
+    chunks = split_documents([document(text)], ChunkingConfig(size, overlap))
+
+    for shared in consecutive_shared(chunks):
+        assert 0 < count_tokens(shared.replace("\n", " ")) <= overlap

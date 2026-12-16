@@ -7,11 +7,11 @@ Cada tarea: prueba que falla → código mínimo → toda la suite → commit.
 
 ## Tareas
 
-- [ ] **1. Configuración de chunking**
+- [x] **1. Configuración de chunking**
   - Archivos: `src/webagent/config.py` (`ChunkingConfig`, `load_chunking_config`, `SIZE_MARGIN = 5`), `tests/test_config.py`.
   - Casos: CP-32 a CP-39.
   - Criterios: CA-09, CA-10, CA-11.
-- [ ] **2. División en chunks**
+- [x] **2. División en chunks**
   - Archivos: `src/webagent/chunking.py` (`split_documents`), `tests/test_chunking.py`.
   - Casos: CP-01 a CP-05, CP-07 a CP-16, CP-29 a CP-31.
   - Criterios: CA-01, CA-02, CA-03, CA-04, CA-08, CA-09.

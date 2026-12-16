@@ -380,3 +380,23 @@ def test_no_escribe_en_logs_ni_salida_la_key_la_pregunta_ni_los_documentos(
 
     output = capsys.readouterr()
     assert "MARCA-" not in caplog.text + output.out + output.err
+
+
+# --- historial inicial ---
+
+
+def test_parte_del_historial_que_recibe():
+    llm = FakeLLM("¿Cuánto cuesta el capuchino?", "Cuesta 14.")
+
+    conversation(llm, history=[("¿Hay capuchino?", "Sí.")]).ask("¿y cuánto cuesta?")
+
+    assert "Persona: ¿Hay capuchino?\nAsistente: Sí." in llm.prompt(0)
+
+
+def test_del_historial_recibido_solo_usa_los_ultimos_5_turnos():
+    llm = FakeLLM()
+    turns = [(f"pregunta {n}", "Sí.") for n in range(6)]
+
+    conversation(llm, history=turns).ask("¿y qué más?")
+
+    assert "pregunta 0" not in llm.prompt(0) and "pregunta 1" in llm.prompt(0)

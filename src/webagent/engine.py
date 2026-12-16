@@ -4,6 +4,7 @@ import os
 import re
 import unicodedata
 from collections import deque
+from collections.abc import Iterable
 from pathlib import Path
 
 from llama_index.core import VectorStoreIndex
@@ -46,12 +47,13 @@ class Conversation:
         llm: LLM | None = None,
         top_k: int | None = None,
         data_dir: Path | str = DEFAULT_DATA_DIR,
+        history: Iterable[tuple[str, str]] = (),
     ):
         top_k = min(load_query_config(top_k).top_k, _MAX_RETRIEVED)
         self._retriever = index.as_retriever(similarity_top_k=top_k)
         self._llm = llm if llm is not None else create_llm()
         self._data_dir = data_dir
-        self._history: deque[tuple[str, str]] = deque(maxlen=MAX_HISTORY_TURNS)
+        self._history: deque[tuple[str, str]] = deque(history, maxlen=MAX_HISTORY_TURNS)
 
     def reset(self) -> None:
         self._history.clear()

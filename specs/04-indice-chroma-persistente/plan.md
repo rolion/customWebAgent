@@ -6,19 +6,19 @@ Línea base: 141 pruebas pasan, 3 de integración excluidas.
 
 ## Tareas
 
-- [ ] **T1. Dependencia y exclusión del índice**
+- [x] **T1. Dependencia y exclusión del índice**
   - Archivos: `requirements.txt`, `.gitignore`.
   - Pruebas: CP-40, CP-42.
   - Cubre: RF-01 y requisitos no funcionales.
-- [ ] **T2. Identificadores estables y primera indexación**
+- [x] **T2. Identificadores estables y primera indexación**
   - Archivos: `src/webagent/index.py`, `tests/index_factory.py` (modelo falso y carpetas temporales), `tests/test_index.py`.
   - Pruebas: CP-01 a CP-05, CP-08, CP-10.
   - Cubre: CA-01.
-- [ ] **T3. Reutilizar, añadir y borrar**
+- [x] **T3. Reutilizar, añadir y borrar**
   - Archivos: `src/webagent/index.py`, `tests/test_index.py`.
   - Pruebas: CP-06, CP-07, CP-09, CP-11 a CP-20.
   - Cubre: CA-02 a CA-06.
-- [ ] **T4. Fallos sin perder vectores**
+- [x] **T4. Fallos sin perder vectores**
   - Archivos: `src/webagent/index.py`, `tests/test_index.py`.
   - Pruebas: CP-29 a CP-32, CP-39.
   - Cubre: CA-10.

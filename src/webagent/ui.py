@@ -1,4 +1,7 @@
-"""Interfaz de chat. Depende solo del contrato `ask(pregunta) -> {respuesta, fuentes}`."""
+"""Interfaz de chat. Depende solo del contrato `ask(pregunta, turnos) -> {respuesta, fuentes}`.
+
+`turnos` son las preguntas y respuestas que se ven en pantalla: el motor no guarda otra memoria.
+"""
 
 import logging
 import re
@@ -15,10 +18,11 @@ MENSAJE_ERROR = "No pude responder tu pregunta. Inténtalo de nuevo en unos mome
 
 TEXTO_DE_AYUDA = "Escribe tu pregunta…"
 
-Motor = Callable[[str], dict]
+Turnos = list[tuple[str, str]]
+Motor = Callable[[str, Turnos], dict]
 
 
-def responder(pregunta: str | None, ask: Motor) -> str | list[str]:
+def responder(pregunta: str | None, ask: Motor, turnos: Turnos = ()) -> str | list[str]:
     """Devuelve un aviso, o dos mensajes: la respuesta y sus fuentes.
 
     Van separados para que un Markdown o HTML a medias en la respuesta no las deforme.
@@ -29,13 +33,31 @@ def responder(pregunta: str | None, ask: Motor) -> str | list[str]:
         return problema
 
     try:
-        respuesta, fuentes = _leer_resultado(ask(pregunta))
-    except Exception:
+        respuesta, fuentes = _leer_resultado(ask(pregunta, list(turnos)))
+    except Exception as error:
         # Cualquier fallo del motor se oculta al usuario para que la app siga en pie.
-        logger.exception("El motor no pudo responder")
+        # Solo el tipo: el mensaje y la traza pueden traer la API key o texto de documentos.
+        logger.error("El motor no pudo responder (%s)", type(error).__name__)
         return MENSAJE_ERROR
 
     return [respuesta, _formatear_fuentes(fuentes)]
+
+
+def turnos_visibles(historial: list[dict]) -> Turnos:
+    """Las preguntas respondidas. Un error o un aviso ocupan un solo mensaje y no cuentan."""
+    grupos: list[list[str]] = []
+    for mensaje in historial:
+        if mensaje["role"] == "user":
+            grupos.append([])
+        if grupos:
+            grupos[-1].append(_texto(mensaje["content"]))
+    return [(grupo[0].strip(), grupo[1]) for grupo in grupos if len(grupo) == 3]
+
+
+def _texto(contenido: str | list[dict]) -> str:
+    if isinstance(contenido, str):
+        return contenido
+    return "".join(bloque.get("text", "") for bloque in contenido)
 
 
 def _problema_de_la_pregunta(pregunta: str) -> str | None:
@@ -78,7 +100,7 @@ def _literal(texto: str) -> str:
 
 def build_ui(ask: Motor) -> gr.ChatInterface:
     interfaz = gr.ChatInterface(
-        fn=lambda pregunta, _historial: responder(pregunta, ask),
+        fn=lambda pregunta, historial: responder(pregunta, ask, turnos_visibles(historial)),
         title="Custom Web Agent",
         chatbot=gr.Chatbot(
             show_label=False,

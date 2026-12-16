@@ -1,7 +1,7 @@
-"""Motor de preguntas de mentira, mientras no exista el real."""
+"""Motor de preguntas de mentira, para probar la interfaz sin red ni crédito."""
 
 
-def ask(pregunta: str) -> dict:
+def ask(pregunta: str, turnos: list[tuple[str, str]] = ()) -> dict:
     if pregunta == "/error":
         raise RuntimeError("Error simulado por el motor falso")
     if pregunta == "/sinfuentes":

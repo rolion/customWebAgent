@@ -20,10 +20,12 @@ from src.webagent.ui import (
 class MotorEspia:
     def __init__(self):
         self.preguntas = []
+        self.turnos = []
 
-    def __call__(self, pregunta):
+    def __call__(self, pregunta, turnos):
         self.preguntas.append(pregunta)
-        return motor_falso(pregunta)
+        self.turnos.append(turnos)
+        return motor_falso(pregunta, turnos)
 
 
 @pytest.fixture(scope="module")
@@ -119,7 +121,7 @@ def test_el_historial_acumula_los_turnos_en_orden():
 
 def test_un_motor_fuera_de_contrato_no_impide_la_siguiente_pregunta():
     resultados = iter([None, {"respuesta": "Bien", "fuentes": []}])
-    demo = build_ui(lambda _: next(resultados))
+    demo = build_ui(lambda *_: next(resultados))
 
     primera, _ = asyncio.run(demo._submit_fn("uno", []))
     segunda, _ = asyncio.run(demo._submit_fn("dos", []))
@@ -141,3 +143,45 @@ def test_el_texto_de_ayuda_se_repone_cuando_cambia_la_conversacion():
     reposiciones = [f.fn() for f in demo.fns.values() if al_cambiar in f.targets and not f.inputs]
 
     assert gr.update(placeholder=TEXTO_DE_AYUDA) in reposiciones
+
+
+def enviar(demo, pregunta, historial):
+    return asyncio.run(demo._submit_fn(pregunta, historial))[1]
+
+
+def test_el_motor_recibe_los_turnos_anteriores_por_http():
+    motor = MotorEspia()
+    demo = build_ui(motor)
+    demo.launch(server_name="127.0.0.1", share=False, prevent_thread_lock=True)
+    try:
+        cliente = Client(demo.local_url, verbose=False)
+        preguntar(cliente, "primera")
+        preguntar(cliente, "/error")
+        preguntar(cliente, "segunda")
+    finally:
+        demo.close()
+
+    assert motor.turnos[-1] == [("primera", "Esta es una respuesta de ejemplo.")]
+
+
+def test_deshacer_o_reintentar_quita_el_turno_de_la_memoria():
+    motor = MotorEspia()
+    demo = build_ui(motor)
+    historial = enviar(demo, "segunda", enviar(demo, "primera", []))
+
+    # Gradio deshace y reintenta sobre los mensajes tal como los muestra el chat.
+    mostrados = demo.chatbot.preprocess(demo.chatbot.postprocess(historial))
+    recortado, _ = demo._pop_last_user_message(mostrados)
+    enviar(demo, "otra", recortado)
+
+    assert [pregunta for pregunta, _ in motor.turnos[-1]] == ["primera"]
+
+
+def test_limpiar_o_abrir_otra_pestana_empieza_sin_memoria():
+    motor = MotorEspia()
+    demo = build_ui(motor)
+    enviar(demo, "primera", [])
+
+    enviar(demo, "en otra conversación", [])
+
+    assert motor.turnos[-1] == []

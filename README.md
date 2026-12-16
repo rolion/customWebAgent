@@ -14,3 +14,35 @@ requerimiento -> /planner -> specs/<nombre>/{spec,architecture,test-cases}.md ->
 - `/qa-plan <specs/nombre>`: matriz de casos de prueba, en un contexto aislado. El planner lo invoca antes de la aprobación.
 
 Los links de Trello requieren el conector de Trello.
+
+## Configuración inicial del entorno
+
+1. Crear y activar un entorno virtual con Python 3.11 (o 3.12 si no tienes 3.11 instalado):
+   ```
+   python -m venv .venv
+   .venv\Scripts\activate      # Windows
+   source .venv/bin/activate   # macOS/Linux
+   ```
+2. Instalar las dependencias:
+   ```
+   pip install -r requirements.txt
+   ```
+3. Copiar `.env.example` a `.env` y completar tu propia `OPENAI_API_KEY`:
+   ```
+   cp .env.example .env
+   ```
+   `.env` no se versiona (está en `.gitignore`); nunca subas tu API key al repositorio.
+4. Verificar que el entorno quedó listo:
+   ```
+   python app.py
+   ```
+   Si falta `OPENAI_API_KEY`, verás un mensaje de error claro y el programa terminará con código distinto de cero.
+5. Ejecutar las pruebas:
+   ```
+   pytest                  # suite por defecto, sin API key ni costo
+   pytest -m integration   # prueba de humo real contra OpenAI (requiere API key válida y gasta crédito mínimo)
+   ```
+
+### Límite de gasto en OpenAI
+
+Antes de usar tu API key, configura un límite de gasto (hard limit) en el panel de OpenAI, en **Settings → Billing → Limits** (https://platform.openai.com/settings/organization/limits), para evitar cargos inesperados. Esta configuración es manual y no se automatiza desde este proyecto.

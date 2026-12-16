@@ -1,5 +1,7 @@
 llama-index==0.14.26
 llama-index-readers-file==0.8.0
+pypdf==6.21.4
+cryptography==51.0.1
 docx2txt==0.9
 chromadb==1.5.9
 gradio==6.33.1

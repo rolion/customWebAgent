@@ -7,7 +7,8 @@ from pathlib import Path
 # pypdf, docx2txt y los lectores se importan aquí para que una librería ausente
 # falle de forma visible: sin ellos LlamaIndex leería PDF y DOCX como texto plano.
 import docx2txt  # noqa: F401
-import pypdf  # noqa: F401
+import pypdf
+import pypdf.errors
 from llama_index.core import Document, SimpleDirectoryReader
 from llama_index.core.readers.base import BaseReader
 from llama_index.readers.file import DocxReader, PDFReader
@@ -17,6 +18,10 @@ SUPPORTED_EXTENSIONS = frozenset({".pdf", ".txt", ".docx", ".csv"})
 
 # utf-8-sig acepta archivos con y sin BOM.
 _TEXT_ENCODING = "utf-8-sig"
+# El límite por defecto del módulo csv (128 KiB) descartaría archivos válidos.
+csv.field_size_limit(10 * 1024 * 1024)
+
+_MISSING_LIBRARY_ERRORS = (ImportError, pypdf.errors.DependencyError)
 
 logger = logging.getLogger(__name__)
 
@@ -69,17 +74,24 @@ def _load_file(path: Path) -> list[Document]:
 
     try:
         documents = _read(path)
-    except ImportError:
-        raise
     except Exception as error:
-        # LlamaIndex envuelve el error del lector: la causa es la que informa.
-        logger.warning("Se omite %s: no se pudo leer (%r)", path, error.__cause__ or error)
+        cause = _root_cause(error)
+        if isinstance(cause, _MISSING_LIBRARY_ERRORS):
+            raise cause
+        logger.warning("Se omite %s: no se pudo leer (%r)", path, cause)
         return []
 
     documents = [document for document in documents if document.text.strip()]
     if not documents:
         logger.warning("Se omite %s: no tiene texto extraíble", path)
     return documents
+
+
+def _root_cause(error: BaseException) -> BaseException:
+    """Quita las envolturas de LlamaIndex y de los reintentos de PDFReader."""
+    cause = error.__cause__ or error
+    last_attempt = getattr(cause, "last_attempt", None)
+    return last_attempt.exception() if last_attempt else cause
 
 
 def _read(path: Path) -> list[Document]:

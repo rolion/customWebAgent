@@ -4,6 +4,7 @@ import sys
 import zipfile
 
 import pypdf
+import pypdf.errors
 import pytest
 
 import src.webagent
@@ -326,6 +327,9 @@ def test_cp05_falta_una_libreria_de_lectura(monkeypatch, library):
         importlib.import_module("src.webagent.documents")
 
 
+SAMPLE_NAMES = ["ejemplo.csv", "ejemplo.docx", "ejemplo.pdf", "ejemplo.txt"]
+
+
 def assert_loads_the_samples(documents):
     # El PDF tiene dos páginas, así que produce dos documentos.
     expected = [
@@ -336,8 +340,10 @@ def assert_loads_the_samples(documents):
         ("ejemplo.txt", "¿Se admiten mascotas?"),
     ]
 
-    assert names(documents) == [name for name, _ in expected]
-    for document, (_, phrase) in zip(documents, expected):
+    # data/ puede tener además documentos propios.
+    samples = [doc for doc in documents if doc.metadata["file_name"] in SAMPLE_NAMES]
+    assert names(samples) == [name for name, _ in expected]
+    for document, (_, phrase) in zip(samples, expected):
         assert phrase in document.text
 
 
@@ -357,12 +363,50 @@ def test_cp36_la_carpeta_por_defecto_no_depende_del_directorio_actual(
 
 
 def test_cp37_hay_un_ejemplo_pequeno_y_anonimo_por_formato():
-    files = sorted(documents_module.DEFAULT_DATA_DIR.iterdir())
+    files = [documents_module.DEFAULT_DATA_DIR / name for name in SAMPLE_NAMES]
 
-    assert [file.name for file in files] == [
-        "ejemplo.csv", "ejemplo.docx", "ejemplo.pdf", "ejemplo.txt"
-    ]
     assert all(file.stat().st_size < 10_000 for file in files)
     assert pypdf.PdfReader(documents_module.DEFAULT_DATA_DIR / "ejemplo.pdf").metadata is None
     with zipfile.ZipFile(documents_module.DEFAULT_DATA_DIR / "ejemplo.docx") as docx:
         assert "docProps/core.xml" not in docx.namelist()
+
+
+@pytest.mark.parametrize("error_type", [ImportError, pypdf.errors.DependencyError])
+def test_cp04_una_libreria_ausente_al_leer_un_pdf_se_propaga(
+    tmp_path, monkeypatch, error_type
+):
+    def missing_library(*args, **kwargs):
+        raise error_type("falta una libreria")
+
+    write_pdf(tmp_path / "a.pdf", ["texto"])
+    monkeypatch.setattr(pypdf, "PdfReader", missing_library)
+
+    with pytest.raises(error_type):
+        load_documents(tmp_path)
+
+
+def test_pdf_cifrado_con_aes_sin_contrasena_se_carga(tmp_path, caplog):
+    protected = write_pdf(tmp_path / "permisos.pdf", ["solo lectura"])
+    writer = pypdf.PdfWriter(clone_from=protected)
+    writer.encrypt("", owner_password="dueno", algorithm="AES-256")
+    writer.write(protected)
+
+    assert [document.text for document in load_documents(tmp_path)] == ["solo lectura"]
+    assert warnings_of(caplog) == []
+
+
+def test_el_warning_de_un_pdf_danado_dice_la_causa(tmp_path, caplog):
+    write_text(tmp_path / "roto.pdf", "basura")
+
+    load_documents(tmp_path)
+
+    (message,) = warnings_of(caplog)
+    assert "PdfStreamError" in message and "RetryError" not in message
+
+
+def test_csv_con_una_celda_muy_larga_se_carga(tmp_path):
+    write_text(tmp_path / "largo.csv", "texto\n" + "a" * 200_000 + "\n")
+
+    (document,) = load_documents(tmp_path)
+
+    assert len(document.text) > 200_000

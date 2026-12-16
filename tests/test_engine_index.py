@@ -69,3 +69,25 @@ def test_tras_mover_el_proyecto_no_se_muestran_rutas_absolutas(tmp_path):
     [result] = ask(after / "data", after / "chroma_db", FakeLLM())
 
     assert result["fuentes"] == ["nota.txt"]
+
+
+def test_preguntar_no_vuelve_a_indexar(tmp_path):
+    data_dir, model = tmp_path / "data", FakeEmbedding()
+    write(data_dir, "a.txt", "Uno.")
+    chat = Conversation(sync(data_dir, tmp_path / "chroma_db", model).index, llm=FakeLLM())
+    write(data_dir, "b.txt", "Dos.")
+
+    chat.ask("¿Qué hay?")
+    chat.ask("¿Qué hay?")
+
+    assert len(model.texts) == 1
+
+
+def test_con_el_indice_vacio_una_repregunta_solo_reformula(tmp_path):
+    (tmp_path / "data").mkdir()
+    llm = FakeLLM()
+
+    results = ask(tmp_path / "data", tmp_path / "chroma_db", llm, None, "primera", "segunda")
+
+    assert results[1] == {"respuesta": "No lo sé.", "fuentes": []}
+    assert len(llm.calls) == 1

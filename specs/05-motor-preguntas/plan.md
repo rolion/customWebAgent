@@ -11,7 +11,7 @@ Cada tarea: prueba que falla, implementación mínima, refactor, toda la suite y
 | [x] 2 | Respuesta sin historial: `Conversation`, recuperación, prompt, errores de entrada | `engine.py`, `test_engine.py`, `engine_factory.py` | CP-01 a CP-06, CP-10, CP-12, CP-24 | CA-01 a CA-04, CA-08 |
 | [x] 3 | "No lo sé", respuesta vacía e índice vacío | `engine.py`, `test_engine.py` | CP-13 a CP-17 | CA-05, CA-06 |
 | [x] 4 | Fuentes con ruta y página | `engine.py`, `test_engine.py`, `test_engine_index.py` | CP-19 a CP-23 | CA-07 |
-| [ ] 5 | Historial, reformulación, reinicio y fallos | `engine.py`, `test_engine.py` | CP-11, CP-18, CP-25 a CP-34 | CA-09 a CA-12 |
+| [x] 5 | Historial, reformulación, reinicio y fallos | `engine.py`, `test_engine.py` | CP-11, CP-18, CP-25 a CP-34 | CA-09 a CA-12 |
 | [ ] 6 | Preguntas reales (marca `integration`) | `test_engine_integration.py` | CP-35 a CP-38 | CA-13, CA-14 |
 | [ ] 7 | Fijar `llama-index-llms-openai==0.9.1`, `TOP_K` en `.env.example` y README | `requirements.txt`, `.env.example`, `README.md` | | RF-02 |
 

@@ -202,3 +202,121 @@ def test_un_archivo_fuera_de_la_carpeta_de_datos_muestra_solo_su_nombre():
     result = conversation(FakeLLM(), *chunks).ask("¿Qué hay?")
 
     assert result["fuentes"] == ["viejo.pdf (p. 1)", "otro.txt"]
+
+
+# --- historial ---
+
+
+def test_una_repregunta_busca_con_la_pregunta_reformulada_y_responde_sin_historial():
+    llm = FakeLLM("El capuchino cuesta 14.", "¿Cuánto cuesta el latte?", "Cuesta 15.")
+    embed_model = FixedQueryEmbedding()
+    chat = conversation(llm, embed_model=embed_model)
+    chat.ask("¿Cuánto cuesta el capuchino?")
+
+    result = chat.ask("¿y el latte?")
+
+    assert result["respuesta"] == "Cuesta 15."
+    assert embed_model.queries[-1] == "¿Cuánto cuesta el latte?"
+    rewrite, answer = llm.prompt(1), llm.prompt(2)
+    for expected in ["¿Cuánto cuesta el capuchino?", "El capuchino cuesta 14.", "¿y el latte?"]:
+        assert expected in rewrite
+    assert "¿Cuánto cuesta el latte?" in answer
+    assert "capuchino" not in answer and "¿y el latte?" not in answer
+
+
+def test_el_historial_guarda_la_pregunta_original_y_la_respuesta_normalizada():
+    llm = FakeLLM("NO LO SÉ, ni idea", "reformulada", "Sí.", "otra reformulada")
+    chat = conversation(llm)
+    chat.ask("primera")
+    chat.ask("segunda")
+
+    chat.ask("tercera")
+
+    rewrite = llm.prompt(3)
+    assert "primera" in rewrite and "No lo sé." in rewrite and "ni idea" not in rewrite
+    assert "segunda" in rewrite and "reformulada" not in rewrite
+
+
+def test_una_reformulacion_vacia_busca_con_la_pregunta_original():
+    embed_model = FixedQueryEmbedding()
+    chat = conversation(FakeLLM("Uno.", "  ", "Dos."), embed_model=embed_model)
+    chat.ask("primera")
+
+    chat.ask("segunda")
+
+    assert embed_model.queries[-1] == "segunda"
+
+
+@pytest.mark.parametrize("previous_turns", [5, 6, 20])
+def test_solo_se_usan_los_ultimos_5_turnos(previous_turns):
+    llm = FakeLLM()
+    chat = conversation(llm)
+    for turn in range(previous_turns):
+        chat.ask(f"pregunta<{turn}>")
+
+    chat.ask("última")
+
+    rewrite = llm.prompt(-2)
+    sent = [turn for turn in range(previous_turns) if f"pregunta<{turn}>" in rewrite]
+    assert sent == list(range(previous_turns))[-5:]
+
+
+def test_reiniciar_olvida_la_conversacion():
+    llm = FakeLLM()
+    chat = conversation(llm)
+    chat.reset()
+    chat.ask("secreta")
+
+    chat.reset()
+    chat.ask("nueva")
+
+    assert len(llm.calls) == 2 and "secreta" not in llm.prompt()
+
+
+def test_cada_conversacion_tiene_su_historial():
+    llm, index = FakeLLM(), index_of(*numbered_chunks(3))
+    first, second = (Conversation(index, llm=llm, data_dir=data_dir()) for _ in range(2))
+    first.ask("secreta")
+
+    second.ask("otra")
+
+    assert len(llm.calls) == 2 and "secreta" not in llm.prompt()
+
+
+@pytest.mark.parametrize("failing_call", ["reformulation", "search", "answer"])
+def test_un_fallo_se_propaga_sin_cambiar_el_historial(monkeypatch, failing_call):
+    error = TimeoutError("sin red")
+    llm, embed_model = FakeLLM("Uno."), FixedQueryEmbedding()
+    chat = conversation(llm, embed_model=embed_model)
+    chat.ask("primera")
+    llm.replies = {"reformulation": [error], "search": ["r"], "answer": ["r", error]}[failing_call]
+
+    with monkeypatch.context() as patch:
+        if failing_call == "search":
+            patch.setattr(FixedQueryEmbedding, "_get_query_embedding", _raise(error))
+        with pytest.raises(TimeoutError) as raised:
+            chat.ask("fallida")
+
+    assert raised.value is error
+    llm.replies = []
+    chat.ask("después")
+    assert "primera" in llm.prompt(-2) and "fallida" not in llm.prompt(-2)
+
+
+def _raise(error):
+    def fail(*args):
+        raise error
+
+    return fail
+
+
+def test_no_escribe_en_logs_ni_salida_la_key_la_pregunta_ni_los_documentos(caplog, capsys):
+    # En DEBUG, LlamaIndex escribe el texto de los chunks: no es un log propio.
+    caplog.set_level("INFO")
+    chat = conversation(FakeLLM(), chunk("MARCA-DOCUMENTO", "a.txt"))
+
+    chat.ask("MARCA-PREGUNTA")
+    chat.ask("MARCA-REPREGUNTA")
+
+    output = capsys.readouterr()
+    assert "MARCA-" not in caplog.text + output.out + output.err

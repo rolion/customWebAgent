@@ -81,14 +81,6 @@ def test_una_pregunta_invalida_no_toca_el_historial():
     assert len(llm.calls) == 1 and len(chat._history) == 1
 
 
-def test_un_top_k_descomunal_usa_los_chunks_que_haya():
-    llm = FakeLLM()
-
-    conversation(llm, top_k=10**12).ask("¿Qué hay?")
-
-    assert chunks_in(llm.prompt()) == [0, 1, 2, 3, 4, 5]
-
-
 def test_una_pregunta_enorme_y_con_simbolos_llega_integra():
     llm = FakeLLM()
     question = '¿{raro} "comillas" 😀\n' + "a" * 100_000
@@ -366,7 +358,11 @@ def _raise(error):
     return fail
 
 
-def test_no_escribe_en_logs_ni_salida_la_key_la_pregunta_ni_los_documentos(caplog, capsys):
+def test_no_escribe_en_logs_ni_salida_la_key_la_pregunta_ni_los_documentos(
+    monkeypatch, caplog, capsys
+):
+    monkeypatch.setenv("OPENAI_API_KEY", "MARCA-KEY")
+    Conversation(index_of(*numbered_chunks(1)))
     # En DEBUG, LlamaIndex escribe el texto de los chunks: no es un log propio.
     caplog.set_level("INFO")
     llm = FakeLLM("Uno.", "reformulada", "Dos.", TimeoutError())

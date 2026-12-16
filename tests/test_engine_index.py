@@ -92,3 +92,11 @@ def test_con_el_indice_vacio_una_repregunta_solo_reformula(tmp_path):
 
     assert results[1] == {"respuesta": "No lo sé.", "fuentes": []}
     assert len(llm.calls) == 1
+
+
+def test_un_top_k_descomunal_usa_los_chunks_que_haya(tmp_path):
+    write(tmp_path / "data", "a.txt", "Uno.")
+    index = sync(tmp_path / "data", tmp_path / "chroma_db").index
+    chat = Conversation(index, llm=FakeLLM("Uno."), top_k=10**12, data_dir=tmp_path / "data")
+
+    assert chat.ask("¿Qué hay?")["fuentes"] == ["a.txt"]

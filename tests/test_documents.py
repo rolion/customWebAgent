@@ -327,9 +327,18 @@ def test_cp05_falta_una_libreria_de_lectura(monkeypatch, library):
 
 
 def assert_loads_the_samples(documents):
-    assert names(documents) == ["ejemplo.csv", "ejemplo.docx", "ejemplo.pdf", "ejemplo.txt"]
-    for document in documents:
-        assert "La Nube" in document.text or "producto, precio" in document.text
+    # El PDF tiene dos páginas, así que produce dos documentos.
+    expected = [
+        ("ejemplo.csv", "Café espresso, 9"),
+        ("ejemplo.docx", "Política de reservas"),
+        ("ejemplo.pdf", "Manual de atención"),
+        ("ejemplo.pdf", "Devoluciones"),
+        ("ejemplo.txt", "¿Se admiten mascotas?"),
+    ]
+
+    assert names(documents) == [name for name, _ in expected]
+    for document, (_, phrase) in zip(documents, expected):
+        assert phrase in document.text
 
 
 @pytest.mark.integration

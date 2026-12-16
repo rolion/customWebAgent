@@ -20,7 +20,7 @@ Rama: `feat/02-carga-documentos-precargados`, creada sobre `spec/02-carga-docume
   - Archivos: `src/webagent/documents.py`, `tests/test_documents.py`
   - Casos: CP-04, 05
   - Cubre: sección 9 de la spec.
-- [ ] **T5. Ejemplos y documentación.** Un documento inventado de cada formato en `data/`, nota en el README y verificación en un venv limpio.
+- [x] **T5. Ejemplos y documentación.** Un documento inventado de cada formato en `data/`, nota en el README y verificación en un venv limpio.
   - Archivos: `data/ejemplo.{pdf,txt,docx,csv}`, `README.md`, `.gitattributes` (PDF y DOCX como binarios), `tests/test_documents.py`
   - Casos: CP-35 (marcado `integration`, y comprobado en venv limpio), CP-36, CP-37
   - Cubre: CA-09.

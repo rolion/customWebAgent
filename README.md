@@ -43,6 +43,17 @@ Los links de Trello requieren el conector de Trello.
    pytest -m integration   # prueba de humo real contra OpenAI (requiere API key válida y gasta crédito mínimo)
    ```
 
+## Chat
+
+`python app.py` abre el chat en la dirección local que imprime (normalmente http://127.0.0.1:7860). Solo escucha en tu máquina.
+
+Mientras no exista el motor real, responde un motor falso con datos de ejemplo:
+
+- `/sinfuentes`: respuesta sin fuentes.
+- `/error`: simula un fallo del motor.
+
+Para conectar el motor real, cambia en `app.py` la línea que importa `ask`. Debe cumplir `ask(pregunta) -> {"respuesta": str, "fuentes": list[str]}`.
+
 ### Límite de gasto en OpenAI
 
 Antes de usar tu API key, configura un límite de gasto (hard limit) en el panel de OpenAI, en **Settings → Billing → Limits** (https://platform.openai.com/settings/organization/limits), para evitar cargos inesperados. Esta configuración es manual y no se automatiza desde este proyecto.

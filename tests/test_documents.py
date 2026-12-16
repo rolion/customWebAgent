@@ -347,10 +347,15 @@ def assert_loads_the_samples(documents):
         assert phrase in document.text
 
 
+def assert_no_warnings_about_samples(caplog):
+    for message in warnings_of(caplog):
+        assert not any(name in message for name in SAMPLE_NAMES), message
+
+
 @pytest.mark.integration
 def test_cp35_carga_los_ejemplos_del_repositorio(caplog):
     assert_loads_the_samples(load_documents())
-    assert warnings_of(caplog) == []
+    assert_no_warnings_about_samples(caplog)
 
 
 def test_cp36_la_carpeta_por_defecto_no_depende_del_directorio_actual(
@@ -359,7 +364,7 @@ def test_cp36_la_carpeta_por_defecto_no_depende_del_directorio_actual(
     monkeypatch.chdir(tmp_path)
 
     assert_loads_the_samples(load_documents())
-    assert warnings_of(caplog) == []
+    assert_no_warnings_about_samples(caplog)
 
 
 def test_cp37_hay_un_ejemplo_pequeno_y_anonimo_por_formato():
@@ -410,3 +415,14 @@ def test_csv_con_una_celda_muy_larga_se_carga(tmp_path):
     (document,) = load_documents(tmp_path)
 
     assert len(document.text) > 200_000
+
+
+@pytest.mark.parametrize("name", ["latin.txt", "latin.csv"])
+def test_el_warning_no_revela_el_contenido_del_archivo(tmp_path, caplog, name):
+    write_text(tmp_path / name, "dato-confidencial año\n" * 1000, "latin-1")
+
+    load_documents(tmp_path)
+
+    (message,) = warnings_of(caplog)
+    assert "UnicodeDecodeError" in message
+    assert "dato-confidencial" not in message

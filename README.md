@@ -40,7 +40,7 @@ Los links de Trello requieren el conector de Trello.
 5. Ejecutar las pruebas:
    ```
    pytest                  # suite por defecto, sin API key ni costo
-   pytest -m integration   # prueba de humo real contra OpenAI (requiere API key válida y gasta crédito mínimo)
+   pytest -m integration   # pruebas de integración; la de OpenAI requiere API key válida y gasta crédito mínimo
    ```
 
 ## Documentos

@@ -19,7 +19,7 @@ SUPPORTED_EXTENSIONS = frozenset({".pdf", ".txt", ".docx", ".csv"})
 # utf-8-sig acepta archivos con y sin BOM.
 _TEXT_ENCODING = "utf-8-sig"
 # El límite por defecto del módulo csv (128 KiB) descartaría archivos válidos.
-csv.field_size_limit(10 * 1024 * 1024)
+csv.field_size_limit(max(csv.field_size_limit(), 10 * 1024 * 1024))
 
 _MISSING_LIBRARY_ERRORS = (ImportError, pypdf.errors.DependencyError)
 
@@ -78,7 +78,10 @@ def _load_file(path: Path) -> list[Document]:
         cause = _root_cause(error)
         if isinstance(cause, _MISSING_LIBRARY_ERRORS):
             raise cause
-        logger.warning("Se omite %s: no se pudo leer (%r)", path, cause)
+        # str() y no repr(): el repr de UnicodeDecodeError incluye el contenido del archivo.
+        logger.warning(
+            "Se omite %s: no se pudo leer (%s: %s)", path, type(cause).__name__, cause
+        )
         return []
 
     documents = [document for document in documents if document.text.strip()]

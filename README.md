@@ -43,6 +43,17 @@ Los links de Trello requieren el conector de Trello.
    pytest -m integration   # prueba de humo real contra OpenAI (requiere API key válida y gasta crédito mínimo)
    ```
 
+## Documentos
+
+Los documentos del agente van en `data/` (se admiten subcarpetas). El repositorio incluye un ejemplo inventado de cada formato.
+
+- Formatos: PDF, TXT, DOCX y CSV.
+- TXT y CSV deben estar en UTF-8.
+- Se omiten con un aviso los demás formatos y los archivos dañados, sin texto o escaneados (no hay OCR).
+- Los archivos ocultos (que empiezan con `.`) se ignoran.
+
+Se cargan con `load_documents()` de `src/webagent/documents.py`, que no requiere API key.
+
 ### Límite de gasto en OpenAI
 
 Antes de usar tu API key, configura un límite de gasto (hard limit) en el panel de OpenAI, en **Settings → Billing → Limits** (https://platform.openai.com/settings/organization/limits), para evitar cargos inesperados. Esta configuración es manual y no se automatiza desde este proyecto.

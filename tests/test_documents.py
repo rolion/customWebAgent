@@ -1,6 +1,7 @@
 import importlib
 import socket
 import sys
+import zipfile
 
 import pypdf
 import pytest
@@ -323,3 +324,36 @@ def test_cp05_falta_una_libreria_de_lectura(monkeypatch, library):
 
     with pytest.raises(ImportError):
         importlib.import_module("src.webagent.documents")
+
+
+def assert_loads_the_samples(documents):
+    assert names(documents) == ["ejemplo.csv", "ejemplo.docx", "ejemplo.pdf", "ejemplo.txt"]
+    for document in documents:
+        assert "La Nube" in document.text or "producto, precio" in document.text
+
+
+@pytest.mark.integration
+def test_cp35_carga_los_ejemplos_del_repositorio(caplog):
+    assert_loads_the_samples(load_documents())
+    assert warnings_of(caplog) == []
+
+
+def test_cp36_la_carpeta_por_defecto_no_depende_del_directorio_actual(
+    tmp_path, monkeypatch, caplog
+):
+    monkeypatch.chdir(tmp_path)
+
+    assert_loads_the_samples(load_documents())
+    assert warnings_of(caplog) == []
+
+
+def test_cp37_hay_un_ejemplo_pequeno_y_anonimo_por_formato():
+    files = sorted(documents_module.DEFAULT_DATA_DIR.iterdir())
+
+    assert [file.name for file in files] == [
+        "ejemplo.csv", "ejemplo.docx", "ejemplo.pdf", "ejemplo.txt"
+    ]
+    assert all(file.stat().st_size < 10_000 for file in files)
+    assert pypdf.PdfReader(documents_module.DEFAULT_DATA_DIR / "ejemplo.pdf").metadata is None
+    with zipfile.ZipFile(documents_module.DEFAULT_DATA_DIR / "ejemplo.docx") as docx:
+        assert "docProps/core.xml" not in docx.namelist()

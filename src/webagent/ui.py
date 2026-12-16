@@ -13,6 +13,8 @@ MENSAJE_PREGUNTA_VACIA = "Escribe una pregunta."
 MENSAJE_PREGUNTA_LARGA = f"La pregunta supera los {LIMITE_CARACTERES} caracteres."
 MENSAJE_ERROR = "No pude responder tu pregunta. Inténtalo de nuevo en unos momentos."
 
+TEXTO_DE_AYUDA = "Escribe tu pregunta…"
+
 Motor = Callable[[str], dict]
 
 _DELIMITADOR_DE_BLOQUE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
@@ -88,7 +90,7 @@ def _cerrar_bloque_de_codigo(markdown: str) -> str:
 
 
 def build_ui(ask: Motor) -> gr.ChatInterface:
-    return gr.ChatInterface(
+    interfaz = gr.ChatInterface(
         fn=lambda pregunta, _historial: responder(pregunta, ask),
         title="Custom Web Agent",
         chatbot=gr.Chatbot(
@@ -101,13 +103,27 @@ def build_ui(ask: Motor) -> gr.ChatInterface:
         textbox=gr.Textbox(
             label="Pregunta",
             show_label=False,
-            placeholder="Escribe tu pregunta…",
+            placeholder=TEXTO_DE_AYUDA,
             submit_btn=True,
             scale=7,
         ),
         validator=_validar_en_formulario,
         api_name="chat",
+        analytics_enabled=False,
     )
+    _reponer_texto_de_ayuda(interfaz)
+    return interfaz
+
+
+def _reponer_texto_de_ayuda(interfaz: gr.ChatInterface) -> None:
+    """ChatInterface vacía el texto de ayuda al enviar y no lo repone."""
+    with interfaz:
+        interfaz.chatbot.change(
+            lambda: gr.update(placeholder=TEXTO_DE_AYUDA),
+            outputs=interfaz.textbox,
+            queue=False,
+            api_visibility="private",
+        )
 
 
 def _validar_en_formulario(pregunta: str) -> dict:

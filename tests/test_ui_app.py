@@ -2,6 +2,7 @@
 
 import asyncio
 
+import gradio as gr
 import pytest
 from gradio_client import Client
 
@@ -11,6 +12,7 @@ from src.webagent.ui import (
     MENSAJE_ERROR,
     MENSAJE_PREGUNTA_LARGA,
     MENSAJE_PREGUNTA_VACIA,
+    TEXTO_DE_AYUDA,
     build_ui,
 )
 
@@ -122,3 +124,18 @@ def test_un_motor_fuera_de_contrato_no_impide_la_siguiente_pregunta():
 
     assert primera == MENSAJE_ERROR
     assert segunda.startswith("Bien")
+
+
+def test_la_interfaz_no_envia_telemetria_a_gradio(monkeypatch):
+    monkeypatch.delenv("GRADIO_ANALYTICS_ENABLED")
+
+    assert build_ui(motor_falso).analytics_enabled is False
+
+
+def test_el_texto_de_ayuda_se_repone_cuando_cambia_la_conversacion():
+    demo = build_ui(motor_falso)
+    al_cambiar = (demo.chatbot._id, "change")
+
+    reposiciones = [f.fn() for f in demo.fns.values() if al_cambiar in f.targets and not f.inputs]
+
+    assert gr.update(placeholder=TEXTO_DE_AYUDA) in reposiciones

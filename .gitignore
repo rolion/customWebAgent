@@ -228,3 +228,6 @@ data/*
 !data/ejemplo.docx
 !data/ejemplo.pdf
 !data/ejemplo.txt
+
+# Índice vectorial local: contiene texto de los documentos.
+chroma_db/

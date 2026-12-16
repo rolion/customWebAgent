@@ -1,23 +1,159 @@
+from functools import partial
+
+import httpx
+import openai
 import pytest
 
 import app
 from src.webagent.config import ConfigError
+from src.webagent.index import sync_index as app_sync
+from tests.index_factory import CHUNKING, FakeEmbedding, run_python, text_about, write
+
+_SECRET = "sk-clave-falsa-123456"
 
 
-def test_main_sale_con_codigo_distinto_de_cero_si_falta_api_key(monkeypatch, capsys):
-    def load_config_que_falla():
-        raise ConfigError("Falta OPENAI_API_KEY. Copia .env.example a .env y completa tu API key.")
+@pytest.fixture(autouse=True)
+def sin_efectos_reales(monkeypatch):
+    """Ninguna prueba indexa `data/` ni toca el `chroma_db/` del proyecto."""
 
-    monkeypatch.setattr(app, "load_config", load_config_que_falla)
+    def not_replaced():
+        raise AssertionError("la prueba debe sustituir app.sync_index")
 
+    monkeypatch.setattr(app, "load_config", lambda: object())
+    monkeypatch.setattr(app, "sync_index", not_replaced)
+
+
+def failing_with(error):
+    def fail():
+        raise error
+
+    return fail
+
+
+def exit_message(capsys) -> str:
     with pytest.raises(SystemExit) as exc_info:
         app.main()
 
-    assert exc_info.value.code != 0
-    assert "OPENAI_API_KEY" in capsys.readouterr().err
+    assert exc_info.value.code == 1
+    output = capsys.readouterr()
+    return output.out + output.err
 
 
-def test_main_continua_si_la_api_key_esta_configurada(monkeypatch):
-    monkeypatch.setattr(app, "load_config", lambda: object())
+def test_muestra_anadidos_reutilizados_y_borrados(tmp_path, monkeypatch, capsys):
+    data_dir = tmp_path / "data"
+    write(data_dir, "a.txt", "Hola.")
+    model = FakeEmbedding()
+    monkeypatch.setattr(
+        app, "sync_index", partial(app_sync, data_dir, tmp_path / "chroma_db", model, CHUNKING)
+    )
 
-    app.main()
+    def run():
+        app.main()
+        return capsys.readouterr().out.strip()
+
+    assert run() == "Índice actualizado: 1 añadidos, 0 reutilizados, 0 borrados."
+    assert run() == "Índice actualizado: 0 añadidos, 1 reutilizados, 0 borrados."
+    write(data_dir, "b.txt", "Adiós.")
+    assert run() == "Índice actualizado: 1 añadidos, 1 reutilizados, 0 borrados."
+    (data_dir / "a.txt").unlink()
+    assert run() == "Índice actualizado: 0 añadidos, 1 reutilizados, 1 borrados."
+    (data_dir / "b.txt").unlink()
+    assert run() == "Índice actualizado: 0 añadidos, 0 reutilizados, 1 borrados."
+
+
+def _openai_errors():
+    request = httpx.Request("POST", "https://api.openai.com/v1/embeddings")
+    message = f"Incorrect API key {_SECRET}: MARCA-DEL-DOCUMENTO"
+
+    def status(error_class, code):
+        return error_class(message, response=httpx.Response(code, request=request), body=None)
+
+    return [
+        status(openai.AuthenticationError, 401),
+        status(openai.RateLimitError, 429),
+        openai.APIConnectionError(message=message, request=request),
+        openai.APITimeoutError(request=request),
+        OSError(message),
+        ValueError(message),
+    ]
+
+
+@pytest.mark.parametrize("error", _openai_errors(), ids=lambda error: type(error).__name__)
+def test_un_fallo_de_indexado_informa_el_tipo_sin_secretos(monkeypatch, capsys, error):
+    monkeypatch.setattr(app, "sync_index", failing_with(error))
+
+    message = exit_message(capsys)
+
+    assert type(error).__name__ in message
+    assert str(app.DEFAULT_INDEX_DIR) in message
+    assert "sk-" not in message and "MARCA-DEL-DOCUMENTO" not in message
+
+
+@pytest.mark.parametrize("step", ["load_config", "sync_index"])
+def test_un_error_de_configuracion_muestra_su_mensaje(monkeypatch, capsys, step):
+    monkeypatch.setattr(app, step, failing_with(ConfigError("CHUNK_SIZE debe ser un número")))
+
+    assert "CHUNK_SIZE debe ser un número" in exit_message(capsys)
+
+
+def test_no_oculta_una_interrupcion_del_usuario(monkeypatch):
+    monkeypatch.setattr(app, "sync_index", failing_with(KeyboardInterrupt()))
+
+    with pytest.raises(KeyboardInterrupt):
+        app.main()
+
+
+_RUN_APP = """
+import sys
+from functools import partial
+from pathlib import Path
+
+import dotenv
+dotenv.load_dotenv = lambda *args, **kwargs: False
+
+import app
+from tests.index_factory import FakeEmbedding
+
+data_dir, index_dir = sys.argv[1], Path(sys.argv[2])
+app.DEFAULT_INDEX_DIR = index_dir
+app.sync_index = partial(app.sync_index, data_dir, index_dir, FakeEmbedding())
+app.main()
+"""
+
+
+@pytest.mark.parametrize("api_key", ["", "   "])
+def test_sin_api_key_termina_sin_tocar_el_indice(tmp_path, api_key):
+    index_dir = tmp_path / "chroma_db"
+
+    process = run_python(_RUN_APP, tmp_path, index_dir, env={"OPENAI_API_KEY": api_key})
+
+    assert process.returncode == 1
+    assert "OPENAI_API_KEY" in process.stderr and "Traceback" not in process.stderr
+    assert not index_dir.exists()
+
+
+def _damage_database(index_dir):
+    (index_dir / "chroma.sqlite3").write_bytes(b"basura" * 1000)
+    return index_dir / "chroma.sqlite3"
+
+
+def _replace_folder_with_file(index_dir):
+    index_dir.write_text("no soy una carpeta")
+    return index_dir
+
+
+@pytest.mark.parametrize("damage", [_damage_database, _replace_folder_with_file])
+def test_un_indice_ilegible_indica_la_carpeta_y_no_se_borra(tmp_path, damage):
+    data_dir, index_dir = tmp_path / "data", tmp_path / "chroma_db"
+    write(data_dir, "a.txt", text_about("gatos"))
+    if damage is _damage_database:
+        index_dir.mkdir()
+    damaged = damage(index_dir)
+    before = damaged.read_bytes()
+
+    process = run_python(_RUN_APP, data_dir, index_dir, env={"OPENAI_API_KEY": "sk-falsa"})
+
+    assert process.returncode == 1, process.stderr
+    assert str(index_dir) in process.stderr
+    assert "Traceback" not in process.stderr
+    assert damaged.read_bytes() == before

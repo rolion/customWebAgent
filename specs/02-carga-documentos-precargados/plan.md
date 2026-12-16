@@ -4,11 +4,11 @@ Rama: `feat/02-carga-documentos-precargados`, creada sobre `spec/02-carga-docume
 
 ## Tareas
 
-- [ ] **T1. Dependencias.** Crear un `.venv`, instalar `requirements.txt`, añadir `llama-index-readers-file` y `docx2txt` con `==` (versiones compatibles con `llama-index-core` 0.14.26).
+- [x] **T1. Dependencias.** Crear un `.venv`, instalar `requirements.txt`, añadir `llama-index-readers-file` y `docx2txt` con `==` (versiones compatibles con `llama-index-core` 0.14.26).
   - Archivos: `requirements.txt`
   - Pruebas: la suite actual sigue pasando.
   - Cubre: base de CA-01.
-- [ ] **T2. Carpeta y formatos.** `load_documents()` con recorrido recursivo ordenado, ocultos relativos a la carpeta, lista de extensiones, lectura de los cuatro formatos y `file_name`. Carpeta vacía, inexistente o archivo.
+- [x] **T2. Carpeta y formatos.** `load_documents()` con recorrido recursivo ordenado, ocultos relativos a la carpeta, lista de extensiones, lectura de los cuatro formatos y `file_name`. Carpeta vacía, inexistente o archivo.
   - Archivos: `src/webagent/documents.py`, `tests/test_documents.py`, `tests/document_factory.py` (genera PDF y DOCX de prueba, sin dependencias nuevas)
   - Casos: CP-01, 02, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 29, 30, 31, 32, 33, 34, 38
   - Cubre: CA-01, 02, 03, 04, 07, 08, 10, 11.

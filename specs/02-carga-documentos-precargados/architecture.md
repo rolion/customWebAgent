@@ -43,9 +43,9 @@ flowchart TD
 - Un lector por archivo (`input_files=[ruta]`, `raise_on_error=True`, `encoding="utf-8-sig"`, `errors="strict"`): permite atribuir cada fallo a su archivo.
 - Se captura `Exception` por archivo, dejando pasar `ImportError`.
 - `documents.py` importa al cargarse los lectores que usa (`llama_index.readers.file`, `docx2txt`). Así, si falta una librería, el fallo es un `ImportError` visible y nunca se lee un PDF o DOCX como texto plano.
-- CSV se lee con `CSVReader` (vía `file_extractor`), que conserva la fila de encabezado. Un CSV con solo separadores y espacios se considera sin texto.
+- CSV se lee con un lector propio en UTF-8 (vía `file_extractor`), que conserva la fila de encabezado. Un CSV con solo separadores y espacios se considera sin texto.
 - El filtro de ocultos mira solo la ruta **relativa** a la carpeta indicada (un worktree vive bajo `.claude/`).
-- La codificación de TXT y CSV se valida en UTF-8 antes de llamar al lector, porque `encoding`/`errors` pueden no aplicarse a todos los lectores.
+- TXT usa `encoding="utf-8-sig"` y `errors="strict"`; el lector CSV propio abre el archivo en UTF-8.
 - Los warnings usan `logging.getLogger(__name__).warning`, con la ruta del archivo.
 - `DEFAULT_DATA_DIR` se resuelve desde la ubicación del módulo, no desde el directorio actual.
 
@@ -70,7 +70,7 @@ Solo lectura de archivos locales. Sin red ni persistencia. La tarjeta 3 consumir
 | Un `SimpleDirectoryReader` por archivo | Un lector para toda la carpeta | El lector único no avisa con `logging` ni maneja carpetas vacías. |
 | `logging` para los avisos | `warnings.warn` | Es lo habitual en aplicaciones y se prueba con `caplog`. |
 | Decodificación estricta UTF-8 en TXT y CSV | Valor por defecto (`ignore`) | Evita corromper acentos sin avisar. |
-| `CSVReader` para CSV | `PandasCSVReader` (por defecto) | El de por defecto descarta los nombres de columna. |
+| Lector CSV propio en UTF-8 | `PandasCSVReader` (por defecto), `CSVReader` | El de por defecto descarta los nombres de columna; `CSVReader` 0.8.0 abre con la codificación del sistema y corrompe los acentos en Windows. |
 | Sin clase propia: una función | Clase `DocumentLoader` | No hay estado ni variantes que lo justifiquen. |
 
 ## 6. Riesgos

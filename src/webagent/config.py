@@ -16,7 +16,7 @@ class Config:
 def load_config() -> Config:
     load_dotenv()
 
-    openai_api_key = os.environ.get("OPENAI_API_KEY")
+    openai_api_key = os.environ.get("OPENAI_API_KEY", "").strip()
     if not openai_api_key:
         raise ConfigError(
             "Falta OPENAI_API_KEY. Copia .env.example a .env y completa tu API key."

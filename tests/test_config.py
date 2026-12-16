@@ -19,3 +19,11 @@ def test_load_config_con_api_key_devuelve_config(monkeypatch):
     config = load_config()
 
     assert config.openai_api_key == "sk-test-123"
+
+
+def test_load_config_con_api_key_en_blanco_lanza_error_claro(monkeypatch):
+    monkeypatch.setattr(config_module, "load_dotenv", lambda: None)
+    monkeypatch.setenv("OPENAI_API_KEY", "   ")
+
+    with pytest.raises(ConfigError, match="OPENAI_API_KEY"):
+        load_config()

@@ -59,7 +59,7 @@ El código de las fases siguientes puede llamar a una función que recibe una ca
 
 ## 8. Integraciones y dependencias
 - `llama-index` (`SimpleDirectoryReader`), ya presente.
-- Nuevas: `llama-index-readers-file` (PDF y CSV) y `docx2txt` (DOCX).
+- Nuevas: `llama-index-readers-file` y `pypdf` (PDF), `docx2txt` (DOCX) y `cryptography` (PDF cifrados con AES).
 - No usa la API de OpenAI.
 
 ## 9. Errores y casos límite

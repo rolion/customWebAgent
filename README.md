@@ -40,8 +40,19 @@ Los links de Trello requieren el conector de Trello.
 5. Ejecutar las pruebas:
    ```
    pytest                  # suite por defecto, sin API key ni costo
-   pytest -m integration   # prueba de humo real contra OpenAI (requiere API key válida y gasta crédito mínimo)
+   pytest -m integration   # pruebas de integración; la de OpenAI requiere API key válida y gasta crédito mínimo
    ```
+
+## Documentos
+
+Los documentos del agente van en `data/` (se admiten subcarpetas). El repositorio incluye un ejemplo inventado de cada formato. Git ignora todo lo demás que pongas en `data/`, para que tus documentos no se suban al repositorio.
+
+- Formatos: PDF, TXT, DOCX y CSV.
+- TXT y CSV deben estar en UTF-8.
+- Se omiten con un aviso los demás formatos y los archivos dañados, sin texto o escaneados (no hay OCR).
+- Los archivos ocultos (que empiezan con `.`) se ignoran.
+
+Se cargan con `load_documents()` de `src/webagent/documents.py`, que no requiere API key.
 
 ### Límite de gasto en OpenAI
 

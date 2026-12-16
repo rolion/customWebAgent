@@ -4,6 +4,8 @@ import logging
 import re
 from collections.abc import Callable
 
+import gradio as gr
+
 logger = logging.getLogger(__name__)
 
 LIMITE_CARACTERES = 2000
@@ -65,3 +67,31 @@ def _literal(texto: str) -> str:
     """Escapa Markdown y HTML para que el nombre se vea tal cual."""
     sin_html = texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     return _CARACTERES_MARKDOWN.sub(r"\\\1", sin_html)
+
+
+def build_ui(ask: Motor) -> gr.ChatInterface:
+    return gr.ChatInterface(
+        fn=lambda pregunta, _historial: responder(pregunta, ask),
+        title="Custom Web Agent",
+        chatbot=gr.Chatbot(
+            show_label=False,
+            placeholder="Haz una pregunta sobre tus documentos.",
+            buttons=["copy"],
+            feedback_options=None,
+            scale=1,
+        ),
+        textbox=gr.Textbox(
+            label="Pregunta",
+            show_label=False,
+            placeholder="Escribe tu pregunta…",
+            submit_btn=True,
+            scale=7,
+        ),
+        validator=_validar_en_formulario,
+        api_name="chat",
+    )
+
+
+def _validar_en_formulario(pregunta: str) -> dict:
+    problema = _problema_de_la_pregunta(pregunta.strip())
+    return gr.validate(problema is None, problema or "")

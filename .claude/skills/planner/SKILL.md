@@ -60,6 +60,8 @@ Con la especificación redactada, define cómo implementarla y sigue [architectu
 
 ## 6. Aprobar y pasar al designer
 
+Antes de pedir la aprobación, invoca el skill `qa-plan` con la carpeta de la especificación; genera `test-cases.md` en un contexto aislado. Pregunta al usuario sus dudas abiertas, actualiza los documentos e incluye la matriz en lo que se aprueba.
+
 Resume la especificación y la arquitectura y pide aprobación. Con cambios, corrige ambos documentos y vuelve a preguntar.
 
 Cuando estén aprobados, cambia su estado a `Aprobado`. Si el requerimiento tiene interfaz, invoca el skill `designer` con la ruta del `spec.md`. Si no la tiene, indícalo.
@@ -70,4 +72,4 @@ Cuando todo esté aprobado (incluido el diseño, si hubo designer), invoca el sk
 
 ## 8. Implementar
 
-Con el PR creado, pregunta si continuar con la implementación. Si el usuario acepta, invoca el skill `engineer` con la misma carpeta.
+Con la especificación aprobada, pasa directo a la implementación: al terminar `create-pr`, invoca el skill `engineer` con la misma carpeta, sin preguntar si continuar. Hazlo también si el PR no se pudo crear o el usuario no quiso publicarlo, y avísalo.

@@ -1,5 +1,6 @@
 import socket
 
+import pypdf
 import pytest
 
 from src.webagent import documents as documents_module
@@ -176,3 +177,125 @@ def test_cp38_csv_incluye_encabezados(tmp_path):
     (document,) = load_documents(tmp_path)
 
     assert document.text == "producto, precio\ncafé, 10\nté, 8"
+
+
+def assert_only_valid_loaded(folder, caplog, skipped_names):
+    documents = load_documents(folder)
+
+    assert [document.text for document in documents] == ["valido"]
+    messages = warnings_of(caplog)
+    assert len(messages) == len(skipped_names)
+    for name in skipped_names:
+        assert sum(name in message for message in messages) == 1, name
+
+
+@pytest.fixture
+def folder(tmp_path):
+    write_text(tmp_path / "valido.txt", "valido")
+    return tmp_path
+
+
+def test_cp03_pdf_con_pagina_en_blanco(tmp_path, caplog):
+    write_pdf(tmp_path / "a.pdf", ["uno", "", "tres"])
+
+    documents = load_documents(tmp_path)
+
+    assert [document.text for document in documents] == ["uno", "tres"]
+    assert names(documents) == ["a.pdf", "a.pdf"]
+    assert warnings_of(caplog) == []
+
+
+def test_cp17_cp18_formatos_no_soportados(folder, caplog):
+    unsupported = ["foto.png", "datos.xlsx", "leeme.md", "pagina.html", "LICENSE", "nota.txt.bak"]
+    for name in unsupported:
+        write_text(folder / name, "contenido de texto")
+    write_text(folder / "~$doc.docx", "temporal de Word")
+
+    assert_only_valid_loaded(folder, caplog, unsupported + ["~$doc.docx"])
+
+
+def test_cp19_solo_no_soportados(tmp_path, caplog):
+    write_text(tmp_path / "a.png", "x")
+    write_text(tmp_path / "b.md", "x")
+
+    assert load_documents(tmp_path) == []
+    assert len(warnings_of(caplog)) == 2
+
+
+def test_cp20_cp21_archivos_corruptos(folder, caplog):
+    write_text(folder / "roto.pdf", "basura")
+    write_text(folder / "roto.docx", "no es un zip")
+    truncated = write_docx(folder / "truncado.docx", ["texto"])
+    truncated.write_bytes(truncated.read_bytes()[:60])
+
+    assert_only_valid_loaded(folder, caplog, ["roto.pdf", "roto.docx", "truncado.docx"])
+
+
+def test_cp22_archivos_de_cero_bytes(folder, caplog):
+    empty = ["v.txt", "v.pdf", "v.docx", "v.csv"]
+    for name in empty:
+        (folder / name).write_bytes(b"")
+
+    assert_only_valid_loaded(folder, caplog, empty)
+
+
+def test_cp23_archivos_sin_texto(folder, caplog):
+    write_text(folder / "blanco.txt", "  \n\t\n ")
+    write_docx(folder / "blanco.docx", [""])
+    write_text(folder / "comas.csv", ",,,\n , \n")
+
+    assert_only_valid_loaded(folder, caplog, ["blanco.txt", "blanco.docx", "comas.csv"])
+
+
+def test_cp23_csv_solo_encabezado_se_carga(tmp_path, caplog):
+    write_text(tmp_path / "a.csv", "producto,precio\n")
+
+    assert [document.text for document in load_documents(tmp_path)] == ["producto, precio"]
+    assert warnings_of(caplog) == []
+
+
+def test_cp24_pdf_escaneado(folder, caplog):
+    write_pdf(folder / "escaneado.pdf", [""])
+
+    assert_only_valid_loaded(folder, caplog, ["escaneado.pdf"])
+
+
+def test_cp25_no_utf8(folder, caplog):
+    write_text(folder / "latin.txt", "canción año", "latin-1")
+    write_text(folder / "latin.csv", "país,año\n", "latin-1")
+
+    assert_only_valid_loaded(folder, caplog, ["latin.txt", "latin.csv"])
+
+
+def test_cp26_pdf_con_contrasena(folder, caplog):
+    protected = write_pdf(folder / "protegido.pdf", ["secreto"])
+    writer = pypdf.PdfWriter(clone_from=protected)
+    writer.encrypt("clave", algorithm="RC4-128")
+    writer.write(protected)
+
+    assert_only_valid_loaded(folder, caplog, ["protegido.pdf"])
+
+
+def test_cp27_archivo_sin_permiso(folder, caplog, monkeypatch):
+    write_text(folder / "sin-permiso.txt", "x")
+    real_reader = documents_module.SimpleDirectoryReader
+
+    def reader(input_files, **kwargs):
+        if input_files[0].name == "sin-permiso.txt":
+            raise PermissionError("acceso denegado")
+        return real_reader(input_files=input_files, **kwargs)
+
+    monkeypatch.setattr(documents_module, "SimpleDirectoryReader", reader)
+
+    assert_only_valid_loaded(folder, caplog, ["sin-permiso.txt"])
+
+
+@pytest.mark.parametrize("broken", ["0.pdf", "m.pdf", "z.pdf"])
+def test_cp28_el_corrupto_no_corta_la_carga(tmp_path, caplog, broken):
+    write_text(tmp_path / "sub" / "a.txt", "antes")
+    write_text(tmp_path / "sub" / "n.txt", "despues")
+    write_text(tmp_path / "sub" / broken, "basura")
+
+    assert [document.text for document in load_documents(tmp_path)] == ["antes", "despues"]
+    (message,) = warnings_of(caplog)
+    assert broken in message

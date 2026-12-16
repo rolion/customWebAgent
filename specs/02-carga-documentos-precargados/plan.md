@@ -12,7 +12,7 @@ Rama: `feat/02-carga-documentos-precargados`, creada sobre `spec/02-carga-docume
   - Archivos: `src/webagent/documents.py`, `tests/test_documents.py`, `tests/document_factory.py` (genera PDF y DOCX de prueba, sin dependencias nuevas)
   - Casos: CP-01, 02, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 29, 30, 31, 32, 33, 34, 38
   - Cubre: CA-01, 02, 03, 04, 07, 08, 10, 11.
-- [ ] **T3. Archivos omitidos.** Warnings para no soportados, corruptos, vacíos, sin texto y no UTF-8.
+- [x] **T3. Archivos omitidos.** Warnings para no soportados, corruptos, vacíos, sin texto y no UTF-8.
   - Archivos: `src/webagent/documents.py`, `tests/test_documents.py`
   - Casos: CP-03, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28
   - Cubre: CA-05, 06.

@@ -62,6 +62,27 @@ def _visible_files(data_dir: Path) -> list[Path]:
 
 
 def _load_file(path: Path) -> list[Document]:
+    """Lee un archivo; si no aporta texto, avisa del motivo y devuelve una lista vacía."""
+    if path.suffix.lower() not in SUPPORTED_EXTENSIONS:
+        logger.warning("Se omite %s: formato no soportado", path)
+        return []
+
+    try:
+        documents = _read(path)
+    except ImportError:
+        raise
+    except Exception as error:
+        # LlamaIndex envuelve el error del lector: la causa es la que informa.
+        logger.warning("Se omite %s: no se pudo leer (%r)", path, error.__cause__ or error)
+        return []
+
+    documents = [document for document in documents if document.text.strip()]
+    if not documents:
+        logger.warning("Se omite %s: no tiene texto extraíble", path)
+    return documents
+
+
+def _read(path: Path) -> list[Document]:
     reader = SimpleDirectoryReader(
         input_files=[path],
         file_extractor={".pdf": PDFReader(), ".docx": DocxReader(), ".csv": _Utf8CsvReader()},

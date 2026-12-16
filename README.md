@@ -43,6 +43,8 @@ Los links de Trello requieren el conector de Trello.
    pytest -m integration   # pruebas de integración; la de OpenAI requiere API key válida y gasta crédito mínimo
    ```
 
+   La suite por defecto incluye una respuesta real de embeddings grabada en `tests/cassettes/`, que se reproduce sin API key ni costo. Para grabarla de nuevo (gasta crédito): `pytest tests/test_embeddings_recorded.py --record-mode=rewrite`. La grabación guarda los textos enviados: usa solo textos inventados.
+
 ## Documentos
 
 Los documentos del agente van en `data/` (se admiten subcarpetas). El repositorio incluye un ejemplo inventado de cada formato. Git ignora todo lo demás que pongas en `data/`, para que tus documentos no se suban al repositorio.
@@ -53,6 +55,16 @@ Los documentos del agente van en `data/` (se admiten subcarpetas). El repositori
 - Los archivos ocultos (que empiezan con `.`) se ignoran.
 
 Se cargan con `load_documents()` de `src/webagent/documents.py`, que no requiere API key.
+
+## Chunks y embeddings
+
+```python
+chunks = embed_chunks(split_documents(load_documents()))
+```
+
+- `split_documents()` (`src/webagent/chunking.py`) divide los documentos y no requiere API key.
+- `embed_chunks()` (`src/webagent/embeddings.py`) usa `text-embedding-3-small` y **gasta crédito**: envía a OpenAI el nombre del archivo y el texto de cada chunk, nunca la ruta local. Por ahora no se guardan, así que cada ejecución los recalcula.
+- `CHUNK_SIZE` (512) y `CHUNK_OVERLAP` (50) se cambian en `.env`, en tokens. El overlap es un máximo en frases completas: puede ser 0 entre frases muy largas o párrafos separados por dos o más líneas en blanco.
 
 ### Límite de gasto en OpenAI
 

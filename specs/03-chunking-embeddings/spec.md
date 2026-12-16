@@ -17,6 +17,7 @@ El código de la fase de indexado puede convertir una lista de documentos en una
 - Configuración de tamaño y overlap por variables de entorno.
 - Pruebas unitarias con embedding mock, sin API key ni costo.
 - Una prueba de integración opcional contra la API real.
+- Una respuesta real grabada (sin key ni datos de la cuenta) que las pruebas reproducen sin costo.
 - Actualización de `.env.example`, `requirements.txt` y README.
 
 **No incluye:**
@@ -68,6 +69,7 @@ El código de la fase de indexado puede convertir una lista de documentos en una
 | Documento vacío o solo con espacios | No produce chunks |
 | Documento más corto que el tamaño | Un solo chunk |
 | Frases más largas que el overlap, o párrafos separados por 2 o más líneas en blanco | El overlap entre esos chunks puede ser 0 |
+| Overlap cercano al tamaño (p. ej. 64/50) | Algunos chunks consecutivos pueden no compartir texto: las frases no caben juntas |
 | Frase o palabra más larga que el tamaño | Se corta para respetar el tamaño |
 | `CHUNK_SIZE` / `CHUNK_OVERLAP` ausente o vacío | Valor por defecto |
 | No es un entero; tamaño ≤ 0; overlap < 0 | `ConfigError` que nombra la variable |
@@ -83,7 +85,7 @@ El código de la fase de indexado puede convertir una lista de documentos en una
 | ID | Requisito | Dado | Cuando | Entonces |
 |----|-----------|------|--------|----------|
 | CA-01 | RF-01 | un documento de varias veces el tamaño configurado | se divide | hay varios chunks y el texto enviado al embedding de cada uno no supera el tamaño en tokens |
-| CA-02 | RF-02 | un documento de frases más cortas que el overlap, sin saltos de párrafo de 2 o más líneas en blanco | se divide | cada par de chunks consecutivos comparte un texto no vacío (final del primero = inicio del segundo) de como mucho `CHUNK_OVERLAP` tokens |
+| CA-02 | RF-02 | un documento de frases más cortas que el overlap, sin saltos de párrafo de 2 o más líneas en blanco, y un overlap holgado respecto al tamaño (p. ej. 128/50 o 512/50) | se divide | cada par de chunks consecutivos comparte un texto no vacío (final del primero = inicio del segundo) de como mucho `CHUNK_OVERLAP` tokens |
 | CA-03 | RF-02 | `CHUNK_OVERLAP=0` | se divide | los chunks consecutivos no repiten texto |
 | CA-04 | RF-03 | documentos de dos archivos distintos | se dividen | cada chunk tiene el `file_name` y la referencia del documento del que salió |
 | CA-05 | RF-04 | chunks y un embedding mock de 1536 | se generan embeddings | cada chunk tiene un embedding de 1536 valores, en el mismo orden |

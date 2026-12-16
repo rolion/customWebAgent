@@ -54,7 +54,7 @@ flowchart TD
 |------------------|--------|------------|
 | `src/webagent/documents.py` | Nuevo: `load_documents()` | RF-01 a RF-06 |
 | `data/ejemplo.{pdf,txt,docx,csv}` | Nuevos, contenido inventado | RF-07 |
-| `requirements.txt` | Añadir `llama-index-readers-file` y `docx2txt` con `==`; la versión exacta se elige al instalar, compatible con `llama-index-core` 0.14.26 | RF-01 |
+| `requirements.txt` | Añadir `llama-index-readers-file`, `docx2txt`, `pypdf` y `cryptography` con `==`; la versión exacta se elige al instalar, compatible con `llama-index-core` 0.14.26 | RF-01 |
 | `tests/test_documents.py` | Nuevo: pruebas unitarias con `tmp_path` y con `data/` | Todos |
 | `README.md` | Nota sobre `data/`, formatos y UTF-8 | RF-07 |
 

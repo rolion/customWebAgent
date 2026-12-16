@@ -1,4 +1,5 @@
 import socket
+from types import SimpleNamespace
 
 import pytest
 from llama_index.core import MockEmbedding
@@ -10,7 +11,7 @@ from src.webagent.chunking import split_documents
 from src.webagent.config import ChunkingConfig, ConfigError
 from src.webagent.documents import DEFAULT_DATA_DIR, load_documents
 from src.webagent.embeddings import create_embed_model, embed_chunks
-from tests.chunking_factory import document, embedded_text, sentences
+from tests.chunking_factory import count_tokens, document, embedded_text, sentences
 
 
 class RecordingEmbedding(MockEmbedding):
@@ -121,6 +122,38 @@ def test_un_fallo_no_deja_chunks_a_medias_ni_revela_datos(
     output = str(error.value) + caplog.text + captured.out + captured.err
     assert "sk-secreta-123" not in output
     assert "Texto número" not in output
+
+
+def test_el_texto_que_recibe_la_api_no_supera_el_tamano(monkeypatch):
+    received = []
+
+    def create(input, **kwargs):
+        received.extend(input)
+        vectors = [SimpleNamespace(embedding=[0.5] * 1536) for _ in input]
+        return SimpleNamespace(data=vectors)
+
+    model = OpenAIEmbedding(model="text-embedding-3-small", api_key="sk-test-123")
+    client = SimpleNamespace(embeddings=SimpleNamespace(create=create))
+    monkeypatch.setattr(OpenAIEmbedding, "_get_client", lambda self: client)
+    index_text = "\n".join(str(number) for number in range(2000))
+
+    embed_chunks(split_documents([document(index_text)], ChunkingConfig(128, 20)), model)
+
+    assert received
+    assert max(count_tokens(text) for text in received) <= 128
+
+
+def test_menos_vectores_que_chunks_no_deja_ninguno_asignado(monkeypatch):
+    chunks = chunks_for(3)
+    model = MockEmbedding(embed_dim=1536)
+    monkeypatch.setattr(
+        MockEmbedding, "get_text_embedding_batch", lambda self, texts: [[0.5] * 1536] * 2
+    )
+
+    with pytest.raises(ValueError):
+        embed_chunks(chunks, model)
+
+    assert all(chunk.embedding is None for chunk in chunks)
 
 
 def test_solo_nombre_y_texto_llegan_al_modelo():

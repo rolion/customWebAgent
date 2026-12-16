@@ -40,7 +40,7 @@ embed_chunks(chunks, embed_model: BaseEmbedding | None = None) -> list[TextNode]
 ```
 
 - `split_documents` trabaja sobre **copias** de los documentos en las que se excluyen, para el embedding y el LLM, todos los metadatos salvo `file_name`. Los nodos heredan esa exclusión.
-- Pasa a `SentenceSplitter` el tamaño menos un margen fijo (constante con nombre) que cubre el separador, para que RF-01 se cumpla. El margen es de 5 tokens y la configuración exige `CHUNK_OVERLAP` ≤ `CHUNK_SIZE` − 6, para que el divisor nunca reciba un overlap mayor o igual que su tamaño.
+- Pasa a `SentenceSplitter` el tamaño menos un margen fijo (constante con nombre) que cubre el separador, y un tokenizador que cuenta el texto también con los saltos de línea reemplazados por espacios, que es como lo envía `OpenAIEmbedding`. Si aun así algún chunk se pasa, vuelve a dividir ese documento con un tamaño menor, para que RF-01 se cumpla. El margen es de 5 tokens y la configuración exige `CHUNK_OVERLAP` ≤ `CHUNK_SIZE` − 6, para que el divisor nunca reciba un overlap mayor o igual que su tamaño.
 - Descarta los chunks vacíos: un documento vacío produce uno.
 - `embed_chunks` pide los vectores con `get_text_embedding_batch` sobre `get_content(MetadataMode.EMBED)`, comprueba que midan 1536 y solo entonces los asigna: un fallo no deja chunks a medias.
 - Con lista vacía no crea el modelo, así que no exige API key.

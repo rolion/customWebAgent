@@ -9,7 +9,7 @@ from src.webagent.config import ChunkingConfig
 from tests.chunking_factory import (
     count_tokens,
     document,
-    embedded_text,
+    max_sent_tokens,
     sentences,
     shared_text,
 )
@@ -17,7 +17,7 @@ from tests.chunking_factory import (
 
 def assert_within_size(chunks, size):
     assert chunks
-    assert max(count_tokens(embedded_text(chunk)) for chunk in chunks) <= size
+    assert max(max_sent_tokens(chunk) for chunk in chunks) <= size
 
 
 def consecutive_shared(chunks):
@@ -216,3 +216,25 @@ def test_sin_config_usa_las_variables(monkeypatch, tmp_path, source):
     assert len(chunks) > 2
     assert_within_size(chunks, 128)
     assert all(count_tokens(shared) <= 20 for shared in consecutive_shared(chunks))
+
+
+@pytest.mark.parametrize("size, overlap", [(64, 0), (128, 20), (512, 50)])
+@pytest.mark.parametrize(
+    "line",
+    ["{i}\n", "{i}.\n", "Punto {i}.\n\n", "Línea {i} del archivo.\r\n", "def f{i}(x):\n    return x\n"],
+    ids=["índice numerado", "numeración", "párrafos cortos", "saltos de Windows", "código"],
+)
+def test_el_texto_con_saltos_reemplazados_tampoco_supera_el_tamano(line, size, overlap):
+    text = "".join(line.format(i=i) for i in range(900))
+
+    chunks = split_documents([document(text)], ChunkingConfig(size, overlap))
+
+    assert_within_size(chunks, size)
+
+
+@pytest.mark.parametrize("unit", ["7 1.\n\n", "7 I. \n", "7\n1. \n"])
+def test_vuelve_a_dividir_si_el_texto_unido_mide_mas_que_sus_partes(unit):
+    chunks = split_documents([document(unit * 400)], ChunkingConfig(128, 0))
+
+    assert_within_size(chunks, 128)
+    assert " ".join(c.text for c in chunks).split() == (unit * 400).split()

@@ -25,14 +25,18 @@ def embed_chunks(
     vectors = embed_model.get_text_embedding_batch(
         [chunk.get_content(MetadataMode.EMBED) for chunk in chunks]
     )
-    _check_dimension(vectors)
+    _check_vectors(vectors, expected_count=len(chunks))
 
-    for chunk, vector in zip(chunks, vectors, strict=True):
+    for chunk, vector in zip(chunks, vectors):
         chunk.embedding = vector
     return chunks
 
 
-def _check_dimension(vectors: list[list[float]]) -> None:
+def _check_vectors(vectors: list[list[float]], expected_count: int) -> None:
+    if len(vectors) != expected_count:
+        raise ValueError(
+            f"El modelo devolvió {len(vectors)} embeddings para {expected_count} chunks."
+        )
     for vector in vectors:
         if len(vector) != EMBEDDING_DIMENSION:
             raise ValueError(

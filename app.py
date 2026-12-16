@@ -2,8 +2,8 @@ import sys
 
 import gradio as gr
 
-from src.webagent.config import ConfigError, load_config
-from src.webagent.fake_engine import ask  # cambiar esta línea para usar el motor real
+from src.webagent.config import ConfigError, load_config, load_query_config
+from src.webagent.engine import Conversation, create_llm
 from src.webagent.index import DEFAULT_INDEX_DIR, sync_index
 from src.webagent.ui import build_ui
 
@@ -11,6 +11,8 @@ from src.webagent.ui import build_ui
 def main() -> None:
     try:
         load_config()
+        # Antes de indexar, que gasta crédito: un TOP_K inválido fallaría en cada pregunta.
+        load_query_config()
         result = sync_index()
     except ConfigError as error:
         _exit_with(str(error))
@@ -29,7 +31,16 @@ def main() -> None:
         f"{result.removed} borrados."
     )
 
-    build_ui(ask).launch(server_name="127.0.0.1", share=False, theme=gr.themes.Soft())
+    motor = _crear_motor(result.index, create_llm())
+    build_ui(motor).launch(server_name="127.0.0.1", share=False, theme=gr.themes.Soft())
+
+
+def _crear_motor(index, llm):
+    def ask(pregunta: str, turnos: list[tuple[str, str]]) -> dict:
+        # Una conversación nueva por pregunta: la única memoria es lo que se ve en el chat.
+        return Conversation(index, llm=llm, history=turnos).ask(pregunta)
+
+    return ask
 
 
 def _exit_with(message: str) -> None:

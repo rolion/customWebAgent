@@ -7,6 +7,7 @@ from src.webagent.ui import (
     MENSAJE_PREGUNTA_LARGA,
     MENSAJE_PREGUNTA_VACIA,
     responder,
+    turnos_visibles,
 )
 
 
@@ -15,10 +16,12 @@ class MotorDePrueba:
 
     def __init__(self, *resultados):
         self.preguntas = []
+        self.turnos = []
         self._resultados = list(resultados) or [{"respuesta": "Hola", "fuentes": ["a.pdf"]}]
 
-    def __call__(self, pregunta):
+    def __call__(self, pregunta, turnos):
         self.preguntas.append(pregunta)
+        self.turnos.append(turnos)
         indice = min(len(self.preguntas), len(self._resultados)) - 1
         resultado = self._resultados[indice]
         if isinstance(resultado, Exception):
@@ -140,7 +143,7 @@ def test_sin_fuentes_utiles_lo_avisa(fuentes):
     ],
 )
 def test_un_resultado_fuera_de_contrato_muestra_el_mensaje_amigable(invalido, caplog):
-    assert responder("p", lambda _: invalido) == MENSAJE_ERROR
+    assert responder("p", lambda *_: invalido) == MENSAJE_ERROR
     assert caplog.records
 
 
@@ -153,9 +156,13 @@ def test_un_resultado_fuera_de_contrato_muestra_el_mensaje_amigable(invalido, ca
         KeyError("clave"),
     ],
 )
-def test_un_error_del_motor_se_oculta_al_usuario_y_se_registra(error, caplog):
-    assert responder("p", MotorDePrueba(error)) == MENSAJE_ERROR
-    assert caplog.records[0].exc_info[1] is error
+def test_un_error_del_motor_se_oculta_al_usuario_y_solo_registra_su_tipo(error, caplog):
+    assert responder("la pregunta", MotorDePrueba(error)) == MENSAJE_ERROR
+
+    [registro] = caplog.records
+    assert type(error).__name__ in registro.getMessage()
+    assert registro.exc_info is None
+    assert str(error) not in caplog.text and "la pregunta" not in caplog.text
 
 
 def test_despues_de_un_error_la_siguiente_pregunta_se_responde():
@@ -190,3 +197,60 @@ def test_una_pregunta_que_supera_el_limite_no_llega_al_motor():
     assert responder("a" * (LIMITE_CARACTERES + 1), motor) == MENSAJE_PREGUNTA_LARGA
     assert motor.preguntas == []
     assert "2000" in MENSAJE_PREGUNTA_LARGA
+
+
+def mensaje(rol, texto):
+    return {"role": rol, "content": texto}
+
+
+def turno(pregunta, respuesta):
+    return [
+        mensaje("user", pregunta),
+        mensaje("assistant", respuesta),
+        mensaje("assistant", "Sin fuentes"),
+    ]
+
+
+def test_los_turnos_visibles_son_las_preguntas_respondidas():
+    historial = [
+        *turno(" uno ", "Uno."),
+        mensaje("user", "falla"),
+        mensaje("assistant", MENSAJE_ERROR),
+        *turno("dos", "Dos."),
+    ]
+
+    assert turnos_visibles(historial) == [("uno", "Uno."), ("dos", "Dos.")]
+
+
+def test_lee_el_contenido_en_bloques_de_gradio():
+    historial = turno([{"type": "text", "text": "uno"}], [{"type": "text", "text": "Uno."}])
+
+    assert turnos_visibles(historial) == [("uno", "Uno.")]
+
+
+def test_entrega_los_turnos_al_motor():
+    motor = MotorDePrueba()
+
+    responder("¿y eso?", motor, [("uno", "Uno.")])
+
+    assert motor.turnos == [[("uno", "Uno.")]]
+
+
+class PanicoDeChroma(BaseException):
+    """Como la PanicException de Chroma, que no hereda de Exception."""
+
+
+def test_un_fallo_que_no_es_exception_tampoco_deja_colgado_el_chat(caplog):
+    def motor(*_):
+        raise PanicoDeChroma("sk-fake")
+
+    assert responder("p", motor) == MENSAJE_ERROR
+    assert "PanicoDeChroma" in caplog.text and "sk-fake" not in caplog.text
+
+
+def test_no_oculta_una_interrupcion_del_usuario():
+    def motor(*_):
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        responder("p", motor)

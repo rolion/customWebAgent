@@ -12,6 +12,7 @@ from src.webagent.config import ConfigError
 from src.webagent.index import SyncResult
 from src.webagent.index import sync_index as app_sync
 from src.webagent.ui import build_ui
+from tests.engine_factory import FakeLLM, chunk, index_of
 from tests.index_factory import CHUNKING, FakeEmbedding, run_python, text_about, write
 
 _SECRET = "sk-clave-falsa-123456"
@@ -51,6 +52,8 @@ def sin_efectos_reales(monkeypatch, interfaces):
 
     monkeypatch.setattr(app, "load_config", lambda: object())
     monkeypatch.setattr(app, "sync_index", not_replaced)
+    monkeypatch.setattr(app, "create_llm", lambda: FakeLLM())
+    monkeypatch.delenv("TOP_K", raising=False)
 
 
 def failing_with(error):
@@ -221,7 +224,7 @@ def test_main_lanza_una_vez_la_interfaz_solo_en_local(monkeypatch, interfaces):
 
     [(motor, interfaz)] = interfaces
     [opciones] = interfaz.lanzamientos
-    assert motor is app.ask
+    assert callable(motor)
     assert opciones["server_name"] == "127.0.0.1"
     assert opciones["share"] is False
 
@@ -230,10 +233,10 @@ def test_la_app_real_ignora_las_variables_que_la_abririan(monkeypatch):
     monkeypatch.setattr(app, "build_ui", build_ui)
     monkeypatch.setenv("GRADIO_SHARE", "True")
     monkeypatch.setenv("GRADIO_SERVER_NAME", "0.0.0.0")
-    monkeypatch.setattr(app, "sync_index", indexed)
-    monkeypatch.setattr(
-        app, "ask", lambda _: {"respuesta": "Motor alternativo", "fuentes": []}
-    )
+    index = index_of(chunk("El capuchino cuesta 14.", "carta.txt"))
+    monkeypatch.setattr(app, "sync_index", lambda: SyncResult(index, 1, 0, 0))
+    llm = FakeLLM("Cuesta 14.", "¿Cuánto cuesta el té?", "No lo sé.")
+    monkeypatch.setattr(app, "create_llm", lambda: llm)
     lanzadas = []
     lanzar = gr.Blocks.launch
 
@@ -250,6 +253,16 @@ def test_la_app_real_ignora_las_variables_que_la_abririan(monkeypatch):
         assert demo.local_url.startswith("http://127.0.0.1:")
         assert demo.share_url is None
         cliente = Client(demo.local_url, verbose=False)
-        assert cliente.predict("hola", api_name="/chat")[0] == "Motor alternativo"
+        respuesta = cliente.predict("¿Cuánto cuesta el capuchino?", api_name="/chat")
+        assert respuesta == ["Cuesta 14.", "**Fuentes:**\n- `carta.txt`"]
+        assert cliente.predict("¿y el té?", api_name="/chat") == ["No lo sé.", "Sin fuentes"]
+        assert "Persona: ¿Cuánto cuesta el capuchino?\nAsistente: Cuesta 14." in llm.prompt(1)
     finally:
         demo.close()
+
+
+def test_un_top_k_invalido_no_abre_el_chat(monkeypatch, capsys, interfaces):
+    monkeypatch.setenv("TOP_K", "cero")
+
+    assert "TOP_K" in exit_message(capsys)
+    assert interfaces == []

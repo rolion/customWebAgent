@@ -12,7 +12,6 @@ from src.webagent import index as index_module
 from src.webagent.chunking import split_documents
 from src.webagent.config import ChunkingConfig
 from src.webagent.documents import load_documents
-from src.webagent.embeddings import EMBEDDING_MODEL
 from src.webagent.index import chunk_ids
 from tests.document_factory import write_docx, write_pdf
 from tests.index_factory import (
@@ -370,6 +369,10 @@ def test_un_fallo_al_escribir_no_pierde_vectores_y_se_completa_despues(
     after_failure = stored(index_dir)
     if operation == "add":
         assert before.keys() <= after_failure.keys()
+    else:
+        # Se borra después de añadir: todo lo nuevo ya estaba guardado.
+        new_ids = chunk_ids(chunks_of(data_dir), data_dir, FakeEmbedding().model_name)
+        assert set(new_ids) <= after_failure.keys()
     sync(data_dir, index_dir)
     assert len(stored(index_dir)) == len(chunks_of(data_dir))
     assert not any("gatos" in text for text in texts_of(stored(index_dir)))
@@ -469,18 +472,14 @@ def test_la_consulta_usa_el_modelo_del_indexado_y_no_el_global(
     assert model.queries == ["gatos"]
 
 
-def test_sin_indicar_modelo_usa_el_de_openai(data_dir, index_dir, monkeypatch):
-    created = []
-
-    def create():
-        created.append(EMBEDDING_MODEL)
-        return FakeEmbedding()
-
-    monkeypatch.setattr(index_module, "create_embed_model", create)
+def test_sin_indicar_modelo_crea_el_modelo_por_defecto(data_dir, index_dir, monkeypatch):
+    model = FakeEmbedding()
+    monkeypatch.setattr(index_module, "create_embed_model", lambda: model)
+    write(data_dir, "a.txt", "Hola.")
 
     index_module.sync_index(data_dir, index_dir, chunking=CHUNKING)
 
-    assert created == [EMBEDDING_MODEL]
+    assert len(model.texts) == 1
 
 
 def test_la_consulta_no_devuelve_texto_borrado(data_dir, index_dir):

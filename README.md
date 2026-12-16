@@ -32,11 +32,11 @@ Los links de Trello requieren el conector de Trello.
    cp .env.example .env
    ```
    `.env` no se versiona (está en `.gitignore`); nunca subas tu API key al repositorio.
-4. Verificar que el entorno quedó listo:
+4. Indexar los documentos (la primera vez **gasta crédito**):
    ```
    python app.py
    ```
-   Si falta `OPENAI_API_KEY`, verás un mensaje de error claro y el programa terminará con código distinto de cero.
+   Verás cuántos chunks se añadieron, reutilizaron y borraron. Si falta `OPENAI_API_KEY` o falla el indexado, verás un mensaje de error y el programa terminará con código distinto de cero.
 5. Ejecutar las pruebas:
    ```
    pytest                  # suite por defecto, sin API key ni costo
@@ -63,8 +63,26 @@ chunks = embed_chunks(split_documents(load_documents()))
 ```
 
 - `split_documents()` (`src/webagent/chunking.py`) divide los documentos y no requiere API key.
-- `embed_chunks()` (`src/webagent/embeddings.py`) usa `text-embedding-3-small` y **gasta crédito**: envía a OpenAI el nombre del archivo y el texto de cada chunk, nunca la ruta local. Por ahora no se guardan, así que cada ejecución los recalcula.
+- `embed_chunks()` (`src/webagent/embeddings.py`) usa `text-embedding-3-small` y **gasta crédito**: envía a OpenAI el nombre del archivo y el texto de cada chunk, nunca la ruta local. Por sí sola no guarda nada: de eso se encarga el índice.
 - `CHUNK_SIZE` (512) y `CHUNK_OVERLAP` (50) se cambian en `.env`, en tokens. El overlap es un máximo en frases completas: puede ser 0 entre frases muy largas o párrafos separados por dos o más líneas en blanco.
+
+## Índice vectorial
+
+`python app.py` deja el índice de Chroma, en `chroma_db/`, igual que el contenido de `data/`:
+
+- Solo pide embeddings de los chunks nuevos o modificados; sin cambios no gasta crédito.
+- Borra los vectores de lo que ya no está en `data/`, incluido un archivo que no se pueda leer (se vuelve a pagar cuando se lea).
+- Renombrar o mover un archivo dentro de `data/`, o cambiar `CHUNK_SIZE` o `CHUNK_OVERLAP`, vuelve a embeber lo afectado.
+- `chroma_db/` guarda el texto de tus documentos, solo en tu equipo; git lo ignora. Para rehacerlo desde cero, borra la carpeta.
+- No ejecutes dos indexados a la vez.
+
+Desde código, `sync_index()` (`src/webagent/index.py`) devuelve un `VectorStoreIndex` listo para consultar:
+
+```python
+retriever = sync_index().index.as_retriever(similarity_top_k=3)
+```
+
+Chroma funciona dentro de la aplicación: no hace falta Docker ni contratar un servicio.
 
 ### Límite de gasto en OpenAI
 

@@ -15,11 +15,11 @@ MENSAJE_ERROR = "No pude responder tu pregunta. Inténtalo de nuevo en unos mome
 
 Motor = Callable[[str], dict]
 
-_CARACTERES_MARKDOWN = re.compile(r"([\\`*_\[\]()#~|])")
+_DELIMITADOR_DE_BLOQUE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 
 
-def responder(pregunta: str, ask: Motor) -> str:
-    pregunta = pregunta.strip()
+def responder(pregunta: str | None, ask: Motor) -> str:
+    pregunta = (pregunta or "").strip()
     problema = _problema_de_la_pregunta(pregunta)
     if problema:
         return problema
@@ -31,7 +31,7 @@ def responder(pregunta: str, ask: Motor) -> str:
         logger.exception("El motor no pudo responder")
         return MENSAJE_ERROR
 
-    return f"{respuesta}\n\n{_formatear_fuentes(fuentes)}"
+    return f"{_cerrar_bloque_de_codigo(respuesta)}\n\n{_formatear_fuentes(fuentes)}"
 
 
 def _problema_de_la_pregunta(pregunta: str) -> str | None:
@@ -57,16 +57,34 @@ def _leer_resultado(resultado: object) -> tuple[str, list[str]]:
 
 
 def _formatear_fuentes(fuentes: list[str]) -> str:
-    unicas = dict.fromkeys(fuente for fuente in fuentes if fuente.strip())
+    nombres = (" ".join(fuente.splitlines()).strip() for fuente in fuentes)
+    unicas = dict.fromkeys(nombre for nombre in nombres if nombre)
     if not unicas:
         return "Sin fuentes"
     return "**Fuentes:**\n" + "\n".join(f"- {_literal(fuente)}" for fuente in unicas)
 
 
 def _literal(texto: str) -> str:
-    """Escapa Markdown y HTML para que el nombre se vea tal cual."""
-    sin_html = texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    return _CARACTERES_MARKDOWN.sub(r"\\\1", sin_html)
+    """Como código en línea, Markdown y HTML no interpretan nada del nombre."""
+    comillas_seguidas = re.findall("`+", texto)
+    delimitador = "`" * (max(map(len, comillas_seguidas), default=0) + 1)
+    margen = " " if texto.startswith("`") or texto.endswith("`") else ""
+    return f"{delimitador}{margen}{texto}{margen}{delimitador}"
+
+
+def _cerrar_bloque_de_codigo(markdown: str) -> str:
+    """Un bloque sin cerrar, p. ej. por una respuesta cortada, se tragaría las fuentes."""
+    abierto = ""
+    for linea in markdown.splitlines():
+        coincidencia = _DELIMITADOR_DE_BLOQUE.match(linea)
+        if not coincidencia:
+            continue
+        delimitador, resto = coincidencia.groups()
+        if not abierto:
+            abierto = delimitador
+        elif delimitador.startswith(abierto) and not resto.strip():
+            abierto = ""
+    return f"{markdown}\n{abierto}" if abierto else markdown
 
 
 def build_ui(ask: Motor) -> gr.ChatInterface:
@@ -93,5 +111,5 @@ def build_ui(ask: Motor) -> gr.ChatInterface:
 
 
 def _validar_en_formulario(pregunta: str) -> dict:
-    problema = _problema_de_la_pregunta(pregunta.strip())
+    problema = _problema_de_la_pregunta((pregunta or "").strip())
     return gr.validate(problema is None, problema or "")

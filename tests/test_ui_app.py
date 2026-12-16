@@ -44,7 +44,7 @@ def preguntar(cliente, texto):
 def test_una_pregunta_muestra_la_respuesta_con_sus_fuentes(cliente):
     respuesta = preguntar(cliente, "¿Qué dice el manual?")
 
-    assert respuesta.endswith("**Fuentes:**\n- manual.pdf\n- notas.txt")
+    assert respuesta.endswith("**Fuentes:**\n- `manual.pdf`\n- `notas.txt`")
 
 
 def test_sinfuentes_lo_avisa(cliente):

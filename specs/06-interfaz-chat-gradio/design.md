@@ -50,7 +50,7 @@ Reintentar, deshacer, copiar y la papelera vienen con `ChatInterface`.
 |--------|---------|
 | Vacío | "Haz una pregunta sobre tus documentos." |
 | Cargando | Indicador propio de Gradio |
-| Éxito | Respuesta + "**Fuentes:**" con un archivo por línea |
+| Éxito | Respuesta + "**Fuentes:**" con un archivo por línea, con formato de código para que el nombre se vea tal cual |
 | Sin fuentes | Respuesta + "Sin fuentes" |
 | Error del motor | "No pude responder tu pregunta. Inténtalo de nuevo en unos momentos." |
 | Pregunta vacía | "Escribe una pregunta." |

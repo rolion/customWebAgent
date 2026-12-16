@@ -1,4 +1,5 @@
 import pytest
+from markdown_it import MarkdownIt
 
 from src.webagent.ui import (
     LIMITE_CARACTERES,
@@ -34,7 +35,7 @@ def test_muestra_la_respuesta_y_debajo_cada_fuente():
 
     salida = responder("pregunta", motor)
 
-    assert salida == "Hola\n\n**Fuentes:**\n- a.pdf\n- b.txt"
+    assert salida == "Hola\n\n**Fuentes:**\n- `a.pdf`\n- `b.txt`"
     assert motor.preguntas == ["pregunta"]
 
 
@@ -49,22 +50,73 @@ def test_recorta_la_pregunta_antes_de_enviarla():
 def test_no_repite_fuentes_y_respeta_el_orden_de_llegada():
     motor = MotorDePrueba(resultado(fuentes=["b.txt", "a.pdf", "b.txt", "a.pdf"]))
 
-    assert responder("p", motor).endswith("**Fuentes:**\n- b.txt\n- a.pdf")
+    assert responder("p", motor).endswith("**Fuentes:**\n- `b.txt`\n- `a.pdf`")
+
+
+def lo_que_se_ve_como_codigo(markdown):
+    return [
+        hijo.content
+        for bloque in MarkdownIt().parse(markdown)
+        for hijo in bloque.children or []
+        if hijo.type == "code_inline"
+    ]
 
 
 @pytest.mark.parametrize(
-    "nombre, esperado",
+    "nombre",
     [
-        ("mi_archivo_v2.pdf", r"mi\_archivo\_v2.pdf"),
-        ("*nota*.txt", r"\*nota\*.txt"),
-        ("[borrador](x).md", r"\[borrador\]\(x\).md"),
-        ("<b>&.txt", "&lt;b&gt;&amp;.txt"),
+        "mi_archivo_v2.pdf",
+        "*nota*.txt",
+        "[borrador](x).md",
+        "<b>&amp;.txt",
+        "1. introduccion.pdf",
+        "- guion.txt",
+        "+ mas.txt",
+        "costo $$x^2$$.txt",
+        "www.ejemplo.com.pdf",
+        "a@b.com.txt",
+        "con `comillas` dentro.txt",
+        "`empieza y termina`",
     ],
 )
-def test_los_nombres_de_archivo_se_muestran_literalmente(nombre, esperado):
+def test_los_nombres_de_archivo_se_muestran_literalmente(nombre):
     motor = MotorDePrueba(resultado(fuentes=[nombre]))
 
-    assert responder("p", motor).endswith(f"- {esperado}")
+    assert lo_que_se_ve_como_codigo(responder("p", motor)) == [nombre]
+
+
+def test_los_saltos_de_linea_y_espacios_sobrantes_de_un_nombre_no_rompen_la_lista():
+    motor = MotorDePrueba(resultado(fuentes=["    uno\ndos.txt "]))
+
+    assert lo_que_se_ve_como_codigo(responder("p", motor)) == ["uno dos.txt"]
+
+
+@pytest.mark.parametrize(
+    "respuesta",
+    [
+        "Mira:\n```python\nx = 1",
+        "~~~\ntexto",
+        "````\n```\nsigue dentro",
+        "```\ncerrado\n```\ny otro\n```",
+    ],
+)
+def test_un_bloque_de_codigo_sin_cerrar_no_se_traga_las_fuentes(respuesta):
+    motor = MotorDePrueba(resultado(respuesta=respuesta))
+
+    html = MarkdownIt().render(responder("p", motor))
+
+    assert "<strong>Fuentes:</strong>" in html
+    assert "<li><code>a.pdf</code></li>" in html
+
+
+def test_un_bloque_de_codigo_cerrado_no_se_modifica():
+    motor = MotorDePrueba(resultado(respuesta="```\nx\n```"))
+
+    assert responder("p", motor).startswith("```\nx\n```\n\n**Fuentes:**")
+
+
+def test_una_pregunta_nula_se_trata_como_vacia():
+    assert responder(None, MotorDePrueba()) == MENSAJE_PREGUNTA_VACIA
 
 
 @pytest.mark.parametrize("fuentes", [[], ["", "  "]])

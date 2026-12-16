@@ -45,7 +45,7 @@ Los links de Trello requieren el conector de Trello.
 
 ## Documentos
 
-Los documentos del agente van en `data/` (se admiten subcarpetas). El repositorio incluye un ejemplo inventado de cada formato.
+Los documentos del agente van en `data/` (se admiten subcarpetas). El repositorio incluye un ejemplo inventado de cada formato. Git ignora todo lo demás que pongas en `data/`, para que tus documentos no se suban al repositorio.
 
 - Formatos: PDF, TXT, DOCX y CSV.
 - TXT y CSV deben estar en UTF-8.

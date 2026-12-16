@@ -1,8 +1,11 @@
+import importlib
 import socket
+import sys
 
 import pypdf
 import pytest
 
+import src.webagent
 from src.webagent import documents as documents_module
 from src.webagent.documents import load_documents
 from tests.document_factory import write_docx, write_pdf
@@ -299,3 +302,24 @@ def test_cp28_el_corrupto_no_corta_la_carga(tmp_path, caplog, broken):
     assert [document.text for document in load_documents(tmp_path)] == ["antes", "despues"]
     (message,) = warnings_of(caplog)
     assert broken in message
+
+
+def test_cp04_un_import_error_al_leer_se_propaga(tmp_path, monkeypatch):
+    def missing_library(*args, **kwargs):
+        raise ImportError("docx2txt is required")
+
+    write_docx(tmp_path / "a.docx", ["texto"])
+    monkeypatch.setattr(documents_module.DocxReader, "load_data", missing_library)
+
+    with pytest.raises(ImportError, match="docx2txt"):
+        load_documents(tmp_path)
+
+
+@pytest.mark.parametrize("library", ["llama_index.readers.file", "docx2txt", "pypdf"])
+def test_cp05_falta_una_libreria_de_lectura(monkeypatch, library):
+    monkeypatch.delitem(sys.modules, "src.webagent.documents")
+    monkeypatch.setattr(src.webagent, "documents", documents_module)
+    monkeypatch.setitem(sys.modules, library, None)
+
+    with pytest.raises(ImportError):
+        importlib.import_module("src.webagent.documents")

@@ -16,7 +16,7 @@ Rama: `feat/02-carga-documentos-precargados`, creada sobre `spec/02-carga-docume
   - Archivos: `src/webagent/documents.py`, `tests/test_documents.py`
   - Casos: CP-03, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28
   - Cubre: CA-05, 06.
-- [ ] **T4. Librerías ausentes.** Fallo visible con `ImportError` si falta un lector.
+- [x] **T4. Librerías ausentes.** Fallo visible con `ImportError` si falta un lector.
   - Archivos: `src/webagent/documents.py`, `tests/test_documents.py`
   - Casos: CP-04, 05
   - Cubre: sección 9 de la spec.

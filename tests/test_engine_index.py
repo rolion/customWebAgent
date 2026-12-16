@@ -81,6 +81,7 @@ def test_preguntar_no_vuelve_a_indexar(tmp_path):
     chat.ask("¿Qué hay?")
 
     assert len(model.texts) == 1
+    assert len(chat._history) == 2 and len(chat._llm.calls) == 3
 
 
 def test_con_el_indice_vacio_una_repregunta_solo_reformula(tmp_path):

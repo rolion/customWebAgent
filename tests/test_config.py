@@ -7,6 +7,7 @@ from src.webagent.config import (
     ConfigError,
     load_chunking_config,
     load_config,
+    load_query_config,
 )
 
 
@@ -129,3 +130,40 @@ def test_overlap_en_el_limite_es_valido(entorno_limpio, monkeypatch, size, overl
     monkeypatch.setenv("CHUNK_OVERLAP", str(overlap))
 
     assert load_chunking_config() == ChunkingConfig(size, overlap)
+
+
+# --- consulta ---
+
+
+@pytest.fixture
+def entorno_sin_top_k(monkeypatch):
+    monkeypatch.setattr(config_module, "load_dotenv", lambda: None)
+    monkeypatch.delenv("TOP_K", raising=False)
+
+
+@pytest.mark.parametrize("raw, expected", [(None, 3), ("", 3), ("1", 1), (" 4 ", 4), ("100", 100)])
+def test_top_k_sale_del_entorno_y_por_defecto_es_3(entorno_sin_top_k, monkeypatch, raw, expected):
+    if raw is not None:
+        monkeypatch.setenv("TOP_K", raw)
+
+    assert load_query_config().top_k == expected
+
+
+def test_el_parametro_top_k_tiene_prioridad_y_no_lee_el_entorno(entorno_sin_top_k, monkeypatch):
+    monkeypatch.setenv("TOP_K", "no es un número")
+
+    assert load_query_config(top_k=5).top_k == 5
+
+
+@pytest.mark.parametrize("raw", ["0", "-1", "abc", "2.5"])
+def test_un_top_k_invalido_en_el_entorno_lanza_config_error(entorno_sin_top_k, monkeypatch, raw):
+    monkeypatch.setenv("TOP_K", raw)
+
+    with pytest.raises(ConfigError, match="TOP_K"):
+        load_query_config()
+
+
+@pytest.mark.parametrize("top_k", [0, -1, "3", 2.5, True])
+def test_un_parametro_top_k_invalido_lanza_config_error(entorno_sin_top_k, top_k):
+    with pytest.raises(ConfigError, match="top_k"):
+        load_query_config(top_k=top_k)

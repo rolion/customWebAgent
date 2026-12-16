@@ -84,6 +84,26 @@ retriever = sync_index().index.as_retriever(similarity_top_k=3)
 
 Chroma funciona dentro de la aplicación: no hace falta Docker ni contratar un servicio.
 
+## Preguntas
+
+```python
+from src.webagent.engine import Conversation
+from src.webagent.index import sync_index
+
+conversation = Conversation(sync_index().index)  # una por persona
+conversation.ask("¿Cuánto cuesta el capuchino?")
+# {"respuesta": "...", "fuentes": ["ejemplo.csv", ...]}
+conversation.reset()
+```
+
+- `ask()` **gasta crédito**: envía a OpenAI la pregunta, el historial reciente y el texto y nombre de archivo de los chunks, nunca la ruta local.
+- Responde con `gpt-4o-mini` usando solo los documentos. Si no está en ellos: `No lo sé.` y `fuentes` vacía. El modelo puede equivocarse: comprueba las fuentes.
+- `fuentes` son los archivos (y páginas) entregados al modelo, aunque no haya usado todos.
+- Recuerda los últimos 5 turnos y reformula las repreguntas (una llamada más).
+- `TOP_K` (3) se cambia en `.env`.
+- Si mueves la carpeta del proyecto, las fuentes muestran solo el nombre del archivo hasta que borres `chroma_db/` y vuelvas a indexar.
+- Los errores de OpenAI llegan como excepción a quien llama. No actives los logs en `DEBUG`: LlamaIndex escribe en ellos el texto de tus documentos.
+
 ### Límite de gasto en OpenAI
 
 Antes de usar tu API key, configura un límite de gasto (hard limit) en el panel de OpenAI, en **Settings → Billing → Limits** (https://platform.openai.com/settings/organization/limits), para evitar cargos inesperados. Esta configuración es manual y no se automatiza desde este proyecto.

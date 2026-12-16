@@ -12,7 +12,7 @@ Cada tarea: prueba que falla, implementación mínima, refactor, toda la suite y
 | [x] 3 | "No lo sé", respuesta vacía e índice vacío | `engine.py`, `test_engine.py` | CP-13 a CP-17 | CA-05, CA-06 |
 | [x] 4 | Fuentes con ruta y página | `engine.py`, `test_engine.py`, `test_engine_index.py` | CP-19 a CP-23 | CA-07 |
 | [x] 5 | Historial, reformulación, reinicio y fallos | `engine.py`, `test_engine.py` | CP-11, CP-18, CP-25 a CP-34 | CA-09 a CA-12 |
-| [ ] 6 | Preguntas reales (marca `integration`) | `test_engine_integration.py` | CP-35 a CP-38 | CA-13, CA-14 |
-| [ ] 7 | Fijar `llama-index-llms-openai==0.9.1`, `TOP_K` en `.env.example` y README | `requirements.txt`, `.env.example`, `README.md` | | RF-02 |
+| [x] 6 | Preguntas reales (marca `integration`) | `test_engine_integration.py` | CP-35 a CP-38 | CA-13, CA-14 |
+| [x] 7 | Fijar `llama-index-llms-openai==0.9.1`, `TOP_K` en `.env.example` y README | `requirements.txt`, `.env.example`, `README.md` | | RF-02 |
 
 La tarea 6 llama a la API real de OpenAI con la key del `.env` del proyecto y gasta crédito (céntimos).

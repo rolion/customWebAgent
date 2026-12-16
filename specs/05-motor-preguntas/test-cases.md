@@ -53,7 +53,7 @@ Convenciones:
 | CP-35 | CA-13 | integración | feliz | API real; `data/` de ejemplo en un índice temporal | "¿Cuánto cuesta el capuchino?" | Contiene 14; `fuentes` incluye `ejemplo.csv` |
 | CP-36 | CA-13 (RF-07) | integración | borde | Igual que CP-35, en una conversación | "¿Se admiten mascotas?" y luego "¿Dónde?" | La segunda respuesta menciona la terraza y `fuentes` incluye `ejemplo.txt` |
 | CP-37 | CA-14 | integración | feliz | API real; mismo índice | "¿Cuál es la capital de Australia?" | Exactamente `No lo sé.` y `[]` (el modelo conoce la respuesta pero no debe usarla) |
-| CP-38 | CA-14 (RF-04) | integración | borde | API real; mismo índice | Pregunta del mismo tema sin dato en los documentos: "¿A qué hora cierra la cafetería?" | `No lo sé.` y `[]` |
+| CP-38 | CA-14 (RF-04) | integración | borde | API real; mismo índice | Pregunta del mismo tema sin dato en los documentos: "¿Cuánto cuesta el té verde?" | `No lo sé.` y `[]` |
 
 ## Preguntas abiertas
 

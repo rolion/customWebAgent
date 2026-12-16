@@ -30,4 +30,4 @@ Crea `ui_mock.py` en la misma carpeta: la disposición completa con datos falsos
 
 ## 5. Revisar
 
-Comprueba que cada requisito funcional tenga un lugar en la interfaz (tabla de trazabilidad). Muestra el diseño, pide aprobación y ajusta.
+Comprueba que cada requisito funcional tenga un lugar en la interfaz (tabla de trazabilidad). Muestra el diseño, pide aprobación y ajusta. Al aprobarse, cambia el estado de `design.md` a `Aprobado`. Si vienes del planner, continúa con su paso de crear el PR.

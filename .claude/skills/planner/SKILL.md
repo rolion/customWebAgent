@@ -1,6 +1,6 @@
 ---
 name: planner
-description: Analiza un requerimiento (link de Trello, prompt o documento), hace preguntas de aclaración y genera un documento de especificación de software con descripción, resultado esperado y criterios de aceptación, además de un análisis de arquitectura. Usar cuando el usuario pida planificar, especificar o analizar un requerimiento. Al aprobarse la especificación, la pasa al skill designer.
+description: Analiza un requerimiento (link de Trello, prompt o documento), hace preguntas de aclaración y genera un documento de especificación de software con descripción, resultado esperado y criterios de aceptación, además de un análisis de arquitectura. Usar cuando el usuario pida planificar, especificar o analizar un requerimiento. Al aprobarse la especificación, la pasa al skill designer y al final crea el PR con create-pr.
 argument-hint: "[link de Trello | ruta de documento | descripción del requerimiento]"
 ---
 
@@ -62,4 +62,8 @@ Con la especificación redactada, define cómo implementarla y sigue [architectu
 
 Resume la especificación y la arquitectura y pide aprobación. Con cambios, corrige ambos documentos y vuelve a preguntar.
 
-Cuando estén aprobados, cambia su estado a `Aprobado`. Si el requerimiento tiene interfaz, invoca el skill `designer` con la ruta del `spec.md`. Si no la tiene, termina e indícalo.
+Cuando estén aprobados, cambia su estado a `Aprobado`. Si el requerimiento tiene interfaz, invoca el skill `designer` con la ruta del `spec.md`. Si no la tiene, indícalo.
+
+## 7. Crear el PR
+
+Cuando todo esté aprobado (incluido el diseño, si hubo designer), invoca el skill `create-pr` con la carpeta de la especificación.

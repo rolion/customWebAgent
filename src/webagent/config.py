@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 
 DEFAULT_CHUNK_SIZE = 512
 DEFAULT_CHUNK_OVERLAP = 50
+DEFAULT_TOP_K = 3
 # SentenceSplitter no cuenta el separador entre metadatos y texto (hasta 2 tokens).
 # Este margen se le resta al tamaño para que ningún chunk lo supere.
 SIZE_MARGIN = 5
@@ -23,6 +24,11 @@ class Config:
 class ChunkingConfig:
     chunk_size: int = DEFAULT_CHUNK_SIZE
     chunk_overlap: int = DEFAULT_CHUNK_OVERLAP
+
+
+@dataclass(frozen=True)
+class QueryConfig:
+    top_k: int = DEFAULT_TOP_K
 
 
 def load_config() -> Config:
@@ -51,6 +57,18 @@ def load_chunking_config() -> ChunkingConfig:
         )
 
     return ChunkingConfig(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
+
+
+def load_query_config(top_k: int | None = None) -> QueryConfig:
+    """Cuántos chunks se entregan al LLM: `top_k` manda sobre la variable TOP_K."""
+    if top_k is None:
+        load_dotenv()
+        return QueryConfig(top_k=_read_int("TOP_K", DEFAULT_TOP_K, minimum=1))
+
+    # bool es un int para Python, pero no un número de chunks.
+    if type(top_k) is not int or top_k < 1:
+        raise ConfigError(f"top_k debe ser un número entero de 1 o más, no {top_k!r}.")
+    return QueryConfig(top_k=top_k)
 
 
 def _read_int(name: str, default: int, minimum: int) -> int:

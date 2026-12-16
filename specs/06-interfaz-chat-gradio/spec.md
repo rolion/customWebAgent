@@ -53,7 +53,7 @@ La persona usuaria ejecuta `python app.py`, abre la dirección local en el naveg
 ## 7. Datos, entradas y salidas
 - **Entrada:** texto de la pregunta (se recortan los espacios de los extremos antes de enviarla).
 - **Contrato del motor:** `ask(pregunta: str) -> {"respuesta": str, "fuentes": list[str]}`, donde `fuentes` son nombres de archivo.
-- **Salida:** un mensaje del asistente con la respuesta y, debajo, "Fuentes:" con un archivo por línea, o "Sin fuentes".
+- **Salida:** un mensaje del asistente con la respuesta y, debajo, otro con "Fuentes:" con un archivo por línea, o "Sin fuentes".
 - **Persistencia:** ninguna; al recargar la página se pierde el historial.
 
 ## 8. Integraciones y dependencias

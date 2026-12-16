@@ -107,3 +107,14 @@ conversation.reset()
 ### Límite de gasto en OpenAI
 
 Antes de usar tu API key, configura un límite de gasto (hard limit) en el panel de OpenAI, en **Settings → Billing → Limits** (https://platform.openai.com/settings/organization/limits), para evitar cargos inesperados. Esta configuración es manual y no se automatiza desde este proyecto.
+
+## Chat
+
+`python app.py` abre el chat en la dirección local que imprime (normalmente http://127.0.0.1:7860). Solo escucha en tu máquina.
+
+Antes de abrirlo actualiza el índice (ver arriba). El chat todavía no está conectado al motor de preguntas: responde un motor falso con datos de ejemplo:
+
+- `/sinfuentes`: respuesta sin fuentes.
+- `/error`: simula un fallo del motor.
+
+El chat usa la función `ask` que importa `app.py`, que debe cumplir `ask(pregunta) -> {"respuesta": str, "fuentes": list[str]}`. Conectar `Conversation` está pendiente: necesita el índice y una conversación por persona.

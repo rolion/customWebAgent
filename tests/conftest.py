@@ -1,6 +1,11 @@
 """Configuración compartida de las grabaciones HTTP."""
 
+import os
+
 import pytest
+
+# Las pruebas no deben salir a la red; Gradio lo hace si la telemetría está activa.
+os.environ["GRADIO_ANALYTICS_ENABLED"] = "False"
 
 
 def _keep_only_content_type(response):

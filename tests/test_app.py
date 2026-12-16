@@ -1,20 +1,50 @@
 from functools import partial
 
+import gradio as gr
 import httpx
 import openai
 import pytest
+from gradio_client import Client
 
 import app
+from src.webagent import config
 from src.webagent.config import ConfigError
+from src.webagent.index import SyncResult
 from src.webagent.index import sync_index as app_sync
+from src.webagent.ui import build_ui
 from tests.index_factory import CHUNKING, FakeEmbedding, run_python, text_about, write
 
 _SECRET = "sk-clave-falsa-123456"
 
 
+class InterfazDePrueba:
+    def __init__(self):
+        self.lanzamientos = []
+
+    def launch(self, **opciones):
+        self.lanzamientos.append(opciones)
+
+
+def indexed():
+    return SyncResult(index=None, added=0, reused=0, removed=0)
+
+
+@pytest.fixture
+def interfaces(monkeypatch):
+    """Sustituye build_ui para que main() no levante un servidor."""
+    creadas = []
+
+    def build_ui_de_prueba(ask):
+        creadas.append((ask, InterfazDePrueba()))
+        return creadas[-1][1]
+
+    monkeypatch.setattr(app, "build_ui", build_ui_de_prueba)
+    return creadas
+
+
 @pytest.fixture(autouse=True)
-def sin_efectos_reales(monkeypatch):
-    """Ninguna prueba indexa `data/` ni toca el `chroma_db/` del proyecto."""
+def sin_efectos_reales(monkeypatch, interfaces):
+    """Ninguna prueba indexa `data/`, toca el `chroma_db/` del proyecto ni levanta el chat."""
 
     def not_replaced():
         raise AssertionError("la prueba debe sustituir app.sync_index")
@@ -157,3 +187,69 @@ def test_un_indice_ilegible_indica_la_carpeta_y_no_se_borra(tmp_path, damage):
     assert str(index_dir) in process.stderr
     assert "Traceback" not in process.stderr
     assert damaged.read_bytes() == before
+
+
+@pytest.mark.parametrize("step", ["load_config", "sync_index"])
+def test_si_falla_el_arranque_no_se_construye_la_interfaz(monkeypatch, interfaces, step):
+    monkeypatch.setattr(app, step, failing_with(ConfigError("mal configurado")))
+
+    with pytest.raises(SystemExit):
+        app.main()
+
+    assert interfaces == []
+
+
+@pytest.mark.parametrize("clave", [None, "   "])
+def test_sin_api_key_real_no_se_construye_la_interfaz(monkeypatch, interfaces, clave):
+    monkeypatch.setattr(app, "load_config", config.load_config)
+    # Sin esto se leería el .env de quien ejecuta las pruebas.
+    monkeypatch.setattr(config, "load_dotenv", lambda: None)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    if clave is not None:
+        monkeypatch.setenv("OPENAI_API_KEY", clave)
+
+    with pytest.raises(SystemExit):
+        app.main()
+
+    assert interfaces == []
+
+
+def test_main_lanza_una_vez_la_interfaz_solo_en_local(monkeypatch, interfaces):
+    monkeypatch.setattr(app, "sync_index", indexed)
+
+    app.main()
+
+    [(motor, interfaz)] = interfaces
+    [opciones] = interfaz.lanzamientos
+    assert motor is app.ask
+    assert opciones["server_name"] == "127.0.0.1"
+    assert opciones["share"] is False
+
+
+def test_la_app_real_ignora_las_variables_que_la_abririan(monkeypatch):
+    monkeypatch.setattr(app, "build_ui", build_ui)
+    monkeypatch.setenv("GRADIO_SHARE", "True")
+    monkeypatch.setenv("GRADIO_SERVER_NAME", "0.0.0.0")
+    monkeypatch.setattr(app, "sync_index", indexed)
+    monkeypatch.setattr(
+        app, "ask", lambda _: {"respuesta": "Motor alternativo", "fuentes": []}
+    )
+    lanzadas = []
+    lanzar = gr.Blocks.launch
+
+    def lanzar_sin_bloquear(demo, **opciones):
+        lanzadas.append(demo)
+        return lanzar(demo, prevent_thread_lock=True, **opciones)
+
+    monkeypatch.setattr(gr.Blocks, "launch", lanzar_sin_bloquear)
+
+    app.main()
+
+    [demo] = lanzadas
+    try:
+        assert demo.local_url.startswith("http://127.0.0.1:")
+        assert demo.share_url is None
+        cliente = Client(demo.local_url, verbose=False)
+        assert cliente.predict("hola", api_name="/chat")[0] == "Motor alternativo"
+    finally:
+        demo.close()

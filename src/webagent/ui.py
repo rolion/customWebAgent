@@ -18,7 +18,6 @@ TEXTO_DE_AYUDA = "Escribe tu pregunta…"
 Motor = Callable[[str], dict]
 
 
-
 def responder(pregunta: str | None, ask: Motor) -> str | list[str]:
     """Devuelve un aviso, o dos mensajes: la respuesta y sus fuentes.
 

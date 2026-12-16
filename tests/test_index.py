@@ -6,6 +6,7 @@ import shutil
 
 import pytest
 from llama_index.core import MockEmbedding, Settings
+from llama_index.core.schema import TextNode
 
 from src.webagent import index as index_module
 from src.webagent.chunking import split_documents
@@ -81,19 +82,24 @@ def test_el_texto_repetido_no_se_fusiona(data_dir, index_dir):
     assert counts(second) == (0, first.added, 0)
 
 
-def test_admite_mas_vectores_que_el_maximo_por_operacion_de_chroma(data_dir, index_dir):
-    rows = "\n".join(f"Fila{number}." for number in range(6000))
-    write(data_dir, "grande.txt", rows.replace("\n", "\n\n\n"))
-    chunking = ChunkingConfig(chunk_size=12, chunk_overlap=0)
+def test_admite_mas_vectores_que_el_maximo_por_operacion_de_chroma(
+    data_dir, index_dir, monkeypatch
+):
+    # Se sustituye la división: con 6000 chunks reales la prueba tarda minutos.
+    def six_thousand_chunks(documents, config):
+        metadata = {"file_path": str(data_dir / "grande.txt")}
+        return [TextNode(text=f"Fila {n}.", metadata=metadata) for n in range(total)]
 
-    first = sync(data_dir, index_dir, chunking=chunking)
-    second = sync(data_dir, index_dir, chunking=chunking)
-    (data_dir / "grande.txt").unlink()
-    third = sync(data_dir, index_dir, chunking=chunking)
+    total = 6000
+    monkeypatch.setattr(index_module, "split_documents", six_thousand_chunks)
+    first = sync(data_dir, index_dir)
+    second = sync(data_dir, index_dir)
+    total = 0
+    third = sync(data_dir, index_dir)
 
-    assert first.added > 5461
-    assert counts(second) == (0, first.added, 0)
-    assert counts(third) == (0, 0, first.added)
+    assert counts(first) == (6000, 0, 0)
+    assert counts(second) == (0, 6000, 0)
+    assert counts(third) == (0, 0, 6000)
 
 
 @pytest.mark.parametrize("missing", [False, True])

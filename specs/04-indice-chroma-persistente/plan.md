@@ -22,7 +22,7 @@ Línea base: 141 pruebas pasan, 3 de integración excluidas.
   - Archivos: `src/webagent/index.py`, `tests/test_index.py`.
   - Pruebas: CP-29 a CP-32, CP-39.
   - Cubre: CA-10.
-- [ ] **T5. Índice de consulta**
+- [x] **T5. Índice de consulta**
   - Archivos: `src/webagent/index.py`, `tests/test_index.py`, `tests/test_index_recorded.py` y su cassette.
   - Pruebas: CP-21 a CP-25, CP-38.
   - Cubre: CA-07, CA-08.

@@ -32,16 +32,77 @@ Los links de Trello requieren el conector de Trello.
    cp .env.example .env
    ```
    `.env` no se versiona (está en `.gitignore`); nunca subas tu API key al repositorio.
-4. Verificar que el entorno quedó listo:
+4. Indexar los documentos (la primera vez **gasta crédito**):
    ```
    python app.py
    ```
-   Si falta `OPENAI_API_KEY`, verás un mensaje de error claro y el programa terminará con código distinto de cero.
+   Verás cuántos chunks se añadieron, reutilizaron y borraron. Si falta `OPENAI_API_KEY` o falla el indexado, verás un mensaje de error y el programa terminará con código distinto de cero.
 5. Ejecutar las pruebas:
    ```
    pytest                  # suite por defecto, sin API key ni costo
-   pytest -m integration   # prueba de humo real contra OpenAI (requiere API key válida y gasta crédito mínimo)
+   pytest -m integration   # pruebas de integración; la de OpenAI requiere API key válida y gasta crédito mínimo
    ```
+
+   La suite por defecto incluye una respuesta real de embeddings grabada en `tests/cassettes/`, que se reproduce sin API key ni costo. Para grabarla de nuevo (gasta crédito): `pytest tests/test_embeddings_recorded.py --record-mode=rewrite`. La grabación guarda los textos enviados: usa solo textos inventados.
+
+## Documentos
+
+Los documentos del agente van en `data/` (se admiten subcarpetas). El repositorio incluye un ejemplo inventado de cada formato. Git ignora todo lo demás que pongas en `data/`, para que tus documentos no se suban al repositorio.
+
+- Formatos: PDF, TXT, DOCX y CSV.
+- TXT y CSV deben estar en UTF-8.
+- Se omiten con un aviso los demás formatos y los archivos dañados, sin texto o escaneados (no hay OCR).
+- Los archivos ocultos (que empiezan con `.`) se ignoran.
+
+Se cargan con `load_documents()` de `src/webagent/documents.py`, que no requiere API key.
+
+## Chunks y embeddings
+
+```python
+chunks = embed_chunks(split_documents(load_documents()))
+```
+
+- `split_documents()` (`src/webagent/chunking.py`) divide los documentos y no requiere API key.
+- `embed_chunks()` (`src/webagent/embeddings.py`) usa `text-embedding-3-small` y **gasta crédito**: envía a OpenAI el nombre del archivo y el texto de cada chunk, nunca la ruta local. Por sí sola no guarda nada: de eso se encarga el índice.
+- `CHUNK_SIZE` (512) y `CHUNK_OVERLAP` (50) se cambian en `.env`, en tokens. El overlap es un máximo en frases completas: puede ser 0 entre frases muy largas o párrafos separados por dos o más líneas en blanco.
+
+## Índice vectorial
+
+`python app.py` deja el índice de Chroma, en `chroma_db/`, igual que el contenido de `data/`:
+
+- Solo pide embeddings de los chunks nuevos o modificados; sin cambios no gasta crédito.
+- Borra los vectores de lo que ya no está en `data/`, incluido un archivo que no se pueda leer (se vuelve a pagar cuando se lea).
+- Renombrar o mover un archivo dentro de `data/`, o cambiar `CHUNK_SIZE` o `CHUNK_OVERLAP`, vuelve a embeber lo afectado.
+- `chroma_db/` guarda el texto de tus documentos, solo en tu equipo; git lo ignora. Para rehacerlo desde cero, borra la carpeta.
+- No ejecutes dos indexados a la vez.
+
+Desde código, `sync_index()` (`src/webagent/index.py`) devuelve un `VectorStoreIndex` listo para consultar:
+
+```python
+retriever = sync_index().index.as_retriever(similarity_top_k=3)
+```
+
+Chroma funciona dentro de la aplicación: no hace falta Docker ni contratar un servicio.
+
+## Preguntas
+
+```python
+from src.webagent.engine import Conversation
+from src.webagent.index import sync_index
+
+conversation = Conversation(sync_index().index)  # una por persona
+conversation.ask("¿Cuánto cuesta el capuchino?")
+# {"respuesta": "...", "fuentes": ["ejemplo.csv", ...]}
+conversation.reset()
+```
+
+- `ask()` **gasta crédito**: envía a OpenAI la pregunta, el historial reciente y el texto y nombre de archivo de los chunks, nunca la ruta local.
+- Responde con `gpt-4o-mini` usando solo los documentos. Si no está en ellos: `No lo sé.` y `fuentes` vacía. El modelo puede equivocarse: comprueba las fuentes.
+- `fuentes` son los archivos (y páginas) entregados al modelo, aunque no haya usado todos.
+- Recuerda los últimos 5 turnos y reformula las repreguntas (una llamada más).
+- `TOP_K` (3) se cambia en `.env`.
+- Si mueves la carpeta del proyecto, las fuentes muestran solo el nombre del archivo hasta que borres `chroma_db/` y vuelvas a indexar.
+- Los errores de OpenAI llegan como excepción a quien llama. No actives los logs en `DEBUG`: LlamaIndex escribe en ellos el texto de tus documentos.
 
 ### Límite de gasto en OpenAI
 
@@ -51,9 +112,9 @@ Antes de usar tu API key, configura un límite de gasto (hard limit) en el panel
 
 `python app.py` abre el chat en la dirección local que imprime (normalmente http://127.0.0.1:7860). Solo escucha en tu máquina.
 
-Mientras no exista el motor real, responde un motor falso con datos de ejemplo:
+Antes de abrirlo actualiza el índice (ver arriba). El chat todavía no está conectado al motor de preguntas: responde un motor falso con datos de ejemplo:
 
 - `/sinfuentes`: respuesta sin fuentes.
 - `/error`: simula un fallo del motor.
 
-Para conectar el motor real, cambia en `app.py` la línea que importa `ask`. Debe cumplir `ask(pregunta) -> {"respuesta": str, "fuentes": list[str]}`.
+El chat usa la función `ask` que importa `app.py`, que debe cumplir `ask(pregunta) -> {"respuesta": str, "fuentes": list[str]}`. Conectar `Conversation` está pendiente: necesita el índice y una conversación por persona.

@@ -1,7 +1,15 @@
 llama-index==0.14.26
+llama-index-readers-file==0.8.0
+llama-index-embeddings-openai==0.8.0
+llama-index-llms-openai==0.9.1
+pypdf==6.21.4
+cryptography==51.0.1
+docx2txt==0.9
 chromadb==1.5.9
+llama-index-vector-stores-chroma==0.7.0
 gradio==6.33.1
 openai==3.71.0
 python-dotenv==1.2.4
 pytest==9.2.0
+pytest-recording==0.15.0
 markdown-it-py==4.4.0

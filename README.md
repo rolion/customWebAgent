@@ -112,9 +112,7 @@ Antes de usar tu API key, configura un límite de gasto (hard limit) en el panel
 
 `python app.py` abre el chat en la dirección local que imprime (normalmente http://127.0.0.1:7860). Solo escucha en tu máquina.
 
-Antes de abrirlo actualiza el índice (ver arriba). El chat todavía no está conectado al motor de preguntas: responde un motor falso con datos de ejemplo:
+Antes de abrirlo actualiza el índice (ver arriba) y responde con el motor de preguntas. **Cada pregunta gasta crédito** (una llamada más si es una repregunta).
 
-- `/sinfuentes`: respuesta sin fuentes.
-- `/error`: simula un fallo del motor.
-
-El chat usa la función `ask` que importa `app.py`, que debe cumplir `ask(pregunta) -> {"respuesta": str, "fuentes": list[str]}`. Conectar `Conversation` está pendiente: necesita el índice y una conversación por persona.
+- El motor recuerda lo que se ve en el chat (hasta 5 turnos): limpiar, deshacer o reintentar también lo borra de su memoria. Cada pestaña tiene su conversación.
+- Si el motor falla, el chat muestra un aviso y la consola solo el tipo de error.

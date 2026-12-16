@@ -17,6 +17,7 @@ El código de la fase de indexado puede convertir una lista de documentos en una
 - Configuración de tamaño y overlap por variables de entorno.
 - Pruebas unitarias con embedding mock, sin API key ni costo.
 - Una prueba de integración opcional contra la API real.
+- Una respuesta real grabada (sin key ni datos de la cuenta) que las pruebas reproducen sin costo.
 - Actualización de `.env.example`, `requirements.txt` y README.
 
 **No incluye:**

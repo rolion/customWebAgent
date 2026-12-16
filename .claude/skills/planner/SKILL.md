@@ -67,3 +67,7 @@ Cuando estén aprobados, cambia su estado a `Aprobado`. Si el requerimiento tien
 ## 7. Crear el PR
 
 Cuando todo esté aprobado (incluido el diseño, si hubo designer), invoca el skill `create-pr` con la carpeta de la especificación.
+
+## 8. Implementar
+
+Con el PR creado, pregunta si continuar con la implementación. Si el usuario acepta, invoca el skill `engineer` con la misma carpeta.

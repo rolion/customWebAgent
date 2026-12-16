@@ -19,7 +19,7 @@ Cada tarea: prueba que falla → código mínimo → toda la suite → commit.
   - Archivos: `src/webagent/embeddings.py` (`create_embed_model`, `embed_chunks`), `tests/test_embeddings.py`, `requirements.txt` (`llama-index-embeddings-openai==0.8.0`).
   - Casos: CP-06, CP-17 a CP-25, CP-27, CP-28, CP-42 a CP-44.
   - Criterios: CA-05, CA-06, CA-07, CA-08, CA-13.
-- [ ] **4. Sin clave ni red, integración y documentación**
+- [x] **4. Sin clave ni red, integración y documentación**
   - Archivos: `tests/test_offline.py`, `tests/test_smoke_api.py` (prueba `integration`), `.env.example`, `README.md`.
   - Casos: CP-26, CP-40, CP-41, CP-45.
   - Criterios: CA-07, CA-12.

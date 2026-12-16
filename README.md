@@ -54,6 +54,16 @@ Los documentos del agente van en `data/` (se admiten subcarpetas). El repositori
 
 Se cargan con `load_documents()` de `src/webagent/documents.py`, que no requiere API key.
 
+## Chunks y embeddings
+
+```python
+chunks = embed_chunks(split_documents(load_documents()))
+```
+
+- `split_documents()` (`src/webagent/chunking.py`) divide los documentos y no requiere API key.
+- `embed_chunks()` (`src/webagent/embeddings.py`) usa `text-embedding-3-small` y **gasta crédito**: envía a OpenAI el nombre del archivo y el texto de cada chunk, nunca la ruta local. Por ahora no se guardan, así que cada ejecución los recalcula.
+- `CHUNK_SIZE` (512) y `CHUNK_OVERLAP` (50) se cambian en `.env`, en tokens. El overlap es un máximo en frases completas: puede ser 0 entre frases muy largas o párrafos separados por dos o más líneas en blanco.
+
 ### Límite de gasto en OpenAI
 
 Antes de usar tu API key, configura un límite de gasto (hard limit) en el panel de OpenAI, en **Settings → Billing → Limits** (https://platform.openai.com/settings/organization/limits), para evitar cargos inesperados. Esta configuración es manual y no se automatiza desde este proyecto.

@@ -27,11 +27,11 @@ Línea base: 141 pruebas pasan, 3 de integración excluidas.
   - Pruebas: CP-21 a CP-25, CP-38.
   - Cubre: CA-07, CA-08.
   - Grabar el cassette usa la API key y gasta crédito mínimo, solo con textos inventados.
-- [ ] **T6. Arranque de la app y README**
+- [x] **T6. Arranque de la app y README**
   - Archivos: `app.py`, `tests/test_app.py`, `README.md`.
   - Pruebas: CP-26, CP-28, CP-33 a CP-37, CP-41.
   - Cubre: CA-09, CA-11.
-- [ ] **T7. Verificación final**
+- [x] **T7. Verificación final**
   - Suite completa y CP-27: `python app.py` dos veces con los archivos de ejemplo (gasta crédito mínimo).
   - Tabla de criterios de aceptación y revisión con `qa`.
 

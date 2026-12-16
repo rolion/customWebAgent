@@ -12,7 +12,7 @@ Entrada: `$ARGUMENTS`. Si está vacía, busca en `specs/*/`; si hay varias, preg
 
 ## 1. Comprobar
 
-- `spec.md` y `architecture.md` deben estar en estado `Aprobado`, igual que `design.md` si existe. Si alguno no lo está, dilo y detente.
+- `spec.md` y `architecture.md` deben estar en estado `Aprobado`, igual que `design.md` si existe. `test-cases.md` se incluye en el PR. Si alguno no lo está, dilo y detente.
 - Debe haber remoto `origin` y `gh auth status` correcto.
 - Si ya hay un PR abierto para la rama `spec/<nombre>`, actualízalo (`gh pr edit` y push) en vez de crear otro.
 

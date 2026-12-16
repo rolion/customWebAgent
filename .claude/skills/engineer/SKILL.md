@@ -12,13 +12,13 @@ Entrada: `$ARGUMENTS`. Si está vacía, busca en `specs/*/`; si hay varias, preg
 
 ## 1. Entender
 
-Lee `spec.md`, `architecture.md` y, si existen, `design.md` y `ui_mock.py`. La spec y la arquitectura deben estar en estado `Aprobado`; si no, dilo y detente. Explora el código y sigue sus convenciones.
+Lee `spec.md`, `architecture.md` y, si existen, `test-cases.md`, `design.md` y `ui_mock.py`. La spec y la arquitectura deben estar en estado `Aprobado`; si no, dilo y detente. Explora el código y sigue sus convenciones.
 
-Si hay contradicciones o huecos, pregunta. No decidas requisitos por tu cuenta.
+En cualquier momento, también mientras programas: si algo no está claro, se contradice o falta, pregunta al usuario con AskUserQuestion antes de seguir con esa parte. No decidas requisitos por tu cuenta ni rellenes huecos con supuestos.
 
 ## 2. Planificar
 
-Guarda `plan.md` en la carpeta de la especificación: tareas pequeñas y en orden, cada una con sus archivos, sus pruebas y los criterios de aceptación que cubre. Todo criterio debe quedar cubierto. Muéstralo y espera aprobación antes de escribir código.
+Guarda `plan.md` en la carpeta de la especificación: tareas pequeñas y en orden, cada una con sus archivos, sus pruebas y los criterios de aceptación que cubre. Todo criterio debe quedar cubierto, y cada caso de `test-cases.md` asignado a una tarea e implementado como prueba (los visuales los revisa `qa`). Muéstralo y espera aprobación antes de escribir código.
 
 ## 3. Ejecutar
 
@@ -44,5 +44,9 @@ Si el plan resulta equivocado, explica por qué y acuerda el cambio antes de seg
 ## 4. Verificar
 
 Ejecuta las pruebas, el linter del proyecto si lo hay y la aplicación. Entrega una tabla con cada criterio de aceptación: cumple, no cumple o no verificado, con su evidencia. No declares terminado lo que no comprobaste.
+
+## 5. Revisión
+
+Invoca el skill `qa` con la carpeta de la especificación y la rama; corre en un contexto aislado. Corrige los hallazgos que correspondan a la especificación y vuelve a lanzarlo, como máximo dos veces. Lo que siga pendiente o sea ambiguo, consúltalo con el usuario.
 
 Pide confirmación antes de hacer push o abrir un PR. No hagas merge.

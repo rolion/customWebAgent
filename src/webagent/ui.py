@@ -17,10 +17,13 @@ TEXTO_DE_AYUDA = "Escribe tu pregunta…"
 
 Motor = Callable[[str], dict]
 
-_DELIMITADOR_DE_BLOQUE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 
 
-def responder(pregunta: str | None, ask: Motor) -> str:
+def responder(pregunta: str | None, ask: Motor) -> str | list[str]:
+    """Devuelve un aviso, o dos mensajes: la respuesta y sus fuentes.
+
+    Van separados para que un Markdown o HTML a medias en la respuesta no las deforme.
+    """
     pregunta = (pregunta or "").strip()
     problema = _problema_de_la_pregunta(pregunta)
     if problema:
@@ -33,7 +36,7 @@ def responder(pregunta: str | None, ask: Motor) -> str:
         logger.exception("El motor no pudo responder")
         return MENSAJE_ERROR
 
-    return f"{_cerrar_bloque_de_codigo(respuesta)}\n\n{_formatear_fuentes(fuentes)}"
+    return [respuesta, _formatear_fuentes(fuentes)]
 
 
 def _problema_de_la_pregunta(pregunta: str) -> str | None:
@@ -72,21 +75,6 @@ def _literal(texto: str) -> str:
     delimitador = "`" * (max(map(len, comillas_seguidas), default=0) + 1)
     margen = " " if texto.startswith("`") or texto.endswith("`") else ""
     return f"{delimitador}{margen}{texto}{margen}{delimitador}"
-
-
-def _cerrar_bloque_de_codigo(markdown: str) -> str:
-    """Un bloque sin cerrar, p. ej. por una respuesta cortada, se tragaría las fuentes."""
-    abierto = ""
-    for linea in markdown.splitlines():
-        coincidencia = _DELIMITADOR_DE_BLOQUE.match(linea)
-        if not coincidencia:
-            continue
-        delimitador, resto = coincidencia.groups()
-        if not abierto:
-            abierto = delimitador
-        elif delimitador.startswith(abierto) and not resto.strip():
-            abierto = ""
-    return f"{markdown}\n{abierto}" if abierto else markdown
 
 
 def build_ui(ask: Motor) -> gr.ChatInterface:

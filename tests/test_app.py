@@ -91,6 +91,6 @@ def test_la_app_real_ignora_las_variables_que_la_abririan(monkeypatch):
         assert demo.local_url.startswith("http://127.0.0.1:")
         assert demo.share_url is None
         cliente = Client(demo.local_url, verbose=False)
-        assert cliente.predict("hola", api_name="/chat").startswith("Motor alternativo")
+        assert cliente.predict("hola", api_name="/chat")[0] == "Motor alternativo"
     finally:
         demo.close()

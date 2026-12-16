@@ -46,17 +46,17 @@ def preguntar(cliente, texto):
 def test_una_pregunta_muestra_la_respuesta_con_sus_fuentes(cliente):
     respuesta = preguntar(cliente, "¿Qué dice el manual?")
 
-    assert respuesta.endswith("**Fuentes:**\n- `manual.pdf`\n- `notas.txt`")
+    assert respuesta[1] == "**Fuentes:**\n- `manual.pdf`\n- `notas.txt`"
 
 
 def test_sinfuentes_lo_avisa(cliente):
-    assert preguntar(cliente, "/sinfuentes").endswith("Sin fuentes")
+    assert preguntar(cliente, "/sinfuentes")[1] == "Sin fuentes"
 
 
 def test_los_errores_repetidos_no_dejan_la_app_inservible(cliente):
     assert preguntar(cliente, "/error") == MENSAJE_ERROR
     assert preguntar(cliente, "/error") == MENSAJE_ERROR
-    assert "Fuentes" in preguntar(cliente, "otra pregunta")
+    assert "Fuentes" in preguntar(cliente, "otra pregunta")[1]
 
 
 @pytest.mark.parametrize(
@@ -106,13 +106,15 @@ def test_el_historial_acumula_los_turnos_en_orden():
     def textos(rol):
         return [str(m["content"]) for m in historial if m["role"] == rol]
 
-    assert len(historial) == 2 * len(preguntas)
+    # El error es un solo mensaje; cada respuesta correcta, dos (texto y fuentes).
+    assert len(historial) == 2 * len(preguntas) + 3
     assert all(p in texto for p, texto in zip(preguntas, textos("user")))
     respuestas = textos("assistant")
-    assert "manual.pdf" in respuestas[0]
-    assert "Sin fuentes" in respuestas[1]
-    assert MENSAJE_ERROR in respuestas[2]
-    assert "manual.pdf" in respuestas[3]
+    assert len(respuestas) == 7
+    assert "manual.pdf" in respuestas[1]
+    assert "Sin fuentes" in respuestas[3]
+    assert MENSAJE_ERROR in respuestas[4]
+    assert "manual.pdf" in respuestas[6]
 
 
 def test_un_motor_fuera_de_contrato_no_impide_la_siguiente_pregunta():
@@ -123,7 +125,7 @@ def test_un_motor_fuera_de_contrato_no_impide_la_siguiente_pregunta():
     segunda, _ = asyncio.run(demo._submit_fn("dos", []))
 
     assert primera == MENSAJE_ERROR
-    assert segunda.startswith("Bien")
+    assert segunda == ["Bien", "Sin fuentes"]
 
 
 def test_la_interfaz_no_envia_telemetria_a_gradio(monkeypatch):

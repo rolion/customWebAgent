@@ -35,7 +35,7 @@ def test_muestra_la_respuesta_y_debajo_cada_fuente():
 
     salida = responder("pregunta", motor)
 
-    assert salida == "Hola\n\n**Fuentes:**\n- `a.pdf`\n- `b.txt`"
+    assert salida == ["Hola", "**Fuentes:**\n- `a.pdf`\n- `b.txt`"]
     assert motor.preguntas == ["pregunta"]
 
 
@@ -50,7 +50,7 @@ def test_recorta_la_pregunta_antes_de_enviarla():
 def test_no_repite_fuentes_y_respeta_el_orden_de_llegada():
     motor = MotorDePrueba(resultado(fuentes=["b.txt", "a.pdf", "b.txt", "a.pdf"]))
 
-    assert responder("p", motor).endswith("**Fuentes:**\n- `b.txt`\n- `a.pdf`")
+    assert responder("p", motor)[1].endswith("**Fuentes:**\n- `b.txt`\n- `a.pdf`")
 
 
 def lo_que_se_ve_como_codigo(markdown):
@@ -82,37 +82,30 @@ def lo_que_se_ve_como_codigo(markdown):
 def test_los_nombres_de_archivo_se_muestran_literalmente(nombre):
     motor = MotorDePrueba(resultado(fuentes=[nombre]))
 
-    assert lo_que_se_ve_como_codigo(responder("p", motor)) == [nombre]
+    assert lo_que_se_ve_como_codigo(responder("p", motor)[1]) == [nombre]
 
 
 def test_los_saltos_de_linea_y_espacios_sobrantes_de_un_nombre_no_rompen_la_lista():
     motor = MotorDePrueba(resultado(fuentes=["    uno\ndos.txt "]))
 
-    assert lo_que_se_ve_como_codigo(responder("p", motor)) == ["uno dos.txt"]
+    assert lo_que_se_ve_como_codigo(responder("p", motor)[1]) == ["uno dos.txt"]
 
 
 @pytest.mark.parametrize(
     "respuesta",
     [
         "Mira:\n```python\nx = 1",
-        "~~~\ntexto",
-        "````\n```\nsigue dentro",
-        "```\ncerrado\n```\ny otro\n```",
+        "```npm install``` instala las dependencias.",
+        "1. Paso:\n   ```bash\n   npm i",
+        "- ```\n  x\n  ```",
+        "<pre>\nabc",
+        "Cuesta $$5",
     ],
 )
-def test_un_bloque_de_codigo_sin_cerrar_no_se_traga_las_fuentes(respuesta):
+def test_nada_de_la_respuesta_puede_afectar_a_las_fuentes(respuesta):
     motor = MotorDePrueba(resultado(respuesta=respuesta))
 
-    html = MarkdownIt().render(responder("p", motor))
-
-    assert "<strong>Fuentes:</strong>" in html
-    assert "<li><code>a.pdf</code></li>" in html
-
-
-def test_un_bloque_de_codigo_cerrado_no_se_modifica():
-    motor = MotorDePrueba(resultado(respuesta="```\nx\n```"))
-
-    assert responder("p", motor).startswith("```\nx\n```\n\n**Fuentes:**")
+    assert responder("p", motor) == [respuesta, "**Fuentes:**\n- `a.pdf`"]
 
 
 def test_una_pregunta_nula_se_trata_como_vacia():
@@ -123,7 +116,7 @@ def test_una_pregunta_nula_se_trata_como_vacia():
 def test_sin_fuentes_utiles_lo_avisa(fuentes):
     motor = MotorDePrueba(resultado(fuentes=fuentes, extra="se ignora"))
 
-    assert responder("p", motor) == "Hola\n\nSin fuentes"
+    assert responder("p", motor) == ["Hola", "Sin fuentes"]
 
 
 @pytest.mark.parametrize(
@@ -170,7 +163,7 @@ def test_despues_de_un_error_la_siguiente_pregunta_se_responde():
 
     responder("primera", motor)
 
-    assert responder("segunda", motor).startswith("Hola")
+    assert responder("segunda", motor)[0] == "Hola"
 
 
 @pytest.mark.parametrize("pregunta", ["", "   ", "\n\n", "\t \n"])

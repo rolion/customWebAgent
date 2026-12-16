@@ -23,7 +23,7 @@ flowchart LR
 
 - **`fake_engine.ask`**: cumple el contrato; `/sinfuentes` y `/error` como disparadores.
 - **`ui.py`**:
-  - `responder(pregunta, ask) -> str`: función pura que recorta la entrada, llama al motor, valida el contrato, da formato a las fuentes (sin duplicados y con Markdown escapado) y convierte cualquier excepción en el mensaje amigable, registrándola con `logging`.
+  - `responder(pregunta, ask) -> str | list[str]`: función pura que recorta la entrada, llama al motor, valida el contrato, da formato a las fuentes (sin duplicados y con Markdown escapado) y convierte cualquier excepción en el mensaje amigable, registrándola con `logging`.
   - `build_ui(ask)`: arma el `gr.ChatInterface` y rechaza preguntas vacías o de más de 2000 caracteres con el parámetro `validator` (`gr.validate`).
 - **`app.py`**: valida la configuración y lanza `build_ui(ask).launch(server_name="127.0.0.1", share=False)`.
 
@@ -45,7 +45,7 @@ Sin persistencia ni llamadas externas propias. Contrato del motor: `ask(pregunta
 |----------|--------------|--------|
 | Inyectar `ask` en `build_ui` | Importarlo dentro de `ui.py`; elegirlo por variable de entorno | El cambio de motor es una línea en `app.py` y los tests pasan un motor de prueba sin parches |
 | Devolver el error como mensaje del asistente | `raise gr.Error` | Queda en el historial, no depende de `show_error` y se prueba como función pura |
-| Fuentes dentro del mismo mensaje, en Markdown | `additional_outputs` en un panel aparte | La tarjeta pide verlas debajo de la respuesta, y así cada turno conserva las suyas |
+| Fuentes en un segundo mensaje del asistente, justo debajo de la respuesta | En el mismo mensaje; `additional_outputs` en un panel aparte | Un Markdown o HTML a medias en la respuesta deformaba las fuentes (hallazgo de QA); así cada turno conserva las suyas |
 | Sin streaming ni `save_history` | Activarlos | Fuera de alcance |
 
 ## 6. Riesgos

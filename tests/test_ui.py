@@ -234,3 +234,23 @@ def test_entrega_los_turnos_al_motor():
     responder("¿y eso?", motor, [("uno", "Uno.")])
 
     assert motor.turnos == [[("uno", "Uno.")]]
+
+
+class PanicoDeChroma(BaseException):
+    """Como la PanicException de Chroma, que no hereda de Exception."""
+
+
+def test_un_fallo_que_no_es_exception_tampoco_deja_colgado_el_chat(caplog):
+    def motor(*_):
+        raise PanicoDeChroma("sk-fake")
+
+    assert responder("p", motor) == MENSAJE_ERROR
+    assert "PanicoDeChroma" in caplog.text and "sk-fake" not in caplog.text
+
+
+def test_no_oculta_una_interrupcion_del_usuario():
+    def motor(*_):
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        responder("p", motor)

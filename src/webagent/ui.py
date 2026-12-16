@@ -34,7 +34,10 @@ def responder(pregunta: str | None, ask: Motor, turnos: Turnos = ()) -> str | li
 
     try:
         respuesta, fuentes = _leer_resultado(ask(pregunta, list(turnos)))
-    except Exception as error:
+    except KeyboardInterrupt:
+        raise
+    # BaseException: un índice dañado puede llegar como PanicException de Chroma.
+    except BaseException as error:
         # Cualquier fallo del motor se oculta al usuario para que la app siga en pie.
         # Solo el tipo: el mensaje y la traza pueden traer la API key o texto de documentos.
         logger.error("El motor no pudo responder (%s)", type(error).__name__)

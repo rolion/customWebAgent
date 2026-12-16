@@ -42,4 +42,5 @@
 
 ## 6. Cambios respecto a lo aprobado
 - **Especificación 06:** la consola ya no registra el detalle completo del error (RF-06 de esta spec), y el motor falso deja de usarse en la app (`/error` y `/sinfuentes` solo en pruebas).
+- **Especificación 06, RF-08 y CA-10:** conectar el motor ya no es cambiar una sola línea: el contrato suma los turnos y `app.py` crea la conversación.
 - **Costo:** cada pregunta gasta crédito de OpenAI (una llamada extra si hay historial).

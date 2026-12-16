@@ -164,12 +164,13 @@ def test_el_motor_recibe_los_turnos_anteriores_por_http():
     assert motor.turnos[-1] == [("primera", "Esta es una respuesta de ejemplo.")]
 
 
-def test_deshacer_o_reintentar_quita_el_turno_de_la_memoria():
+def test_deshacer_quita_el_turno_de_la_memoria():
+    # Reintentar recorta el historial con la misma función de Gradio que deshacer.
     motor = MotorEspia()
     demo = build_ui(motor)
     historial = enviar(demo, "segunda", enviar(demo, "primera", []))
 
-    # Gradio deshace y reintenta sobre los mensajes tal como los muestra el chat.
+    # Gradio recorta los mensajes tal como los muestra el chat.
     mostrados = demo.chatbot.preprocess(demo.chatbot.postprocess(historial))
     recortado, _ = demo._pop_last_user_message(mostrados)
     enviar(demo, "otra", recortado)
@@ -177,11 +178,15 @@ def test_deshacer_o_reintentar_quita_el_turno_de_la_memoria():
     assert [pregunta for pregunta, _ in motor.turnos[-1]] == ["primera"]
 
 
-def test_limpiar_o_abrir_otra_pestana_empieza_sin_memoria():
+def test_cada_pestana_tiene_su_propia_memoria():
     motor = MotorEspia()
     demo = build_ui(motor)
-    enviar(demo, "primera", [])
-
-    enviar(demo, "en otra conversación", [])
+    demo.launch(server_name="127.0.0.1", share=False, prevent_thread_lock=True)
+    try:
+        una, otra = (Client(demo.local_url, verbose=False) for _ in range(2))
+        preguntar(una, "primera")
+        preguntar(otra, "en otra pestaña")
+    finally:
+        demo.close()
 
     assert motor.turnos[-1] == []

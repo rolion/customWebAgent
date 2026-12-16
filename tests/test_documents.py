@@ -2,6 +2,7 @@ import importlib
 import socket
 import sys
 import zipfile
+from pathlib import Path
 
 import pypdf
 import pypdf.errors
@@ -341,7 +342,9 @@ def assert_loads_the_samples(documents):
     ]
 
     # data/ puede tener además documentos propios.
-    samples = [doc for doc in documents if doc.metadata["file_name"] in SAMPLE_NAMES]
+    # Se filtra por ruta: un documento propio puede llamarse igual en una subcarpeta.
+    sample_paths = {documents_module.DEFAULT_DATA_DIR / name for name in SAMPLE_NAMES}
+    samples = [doc for doc in documents if Path(doc.metadata["file_path"]) in sample_paths]
     assert names(samples) == [name for name, _ in expected]
     for document, (_, phrase) in zip(samples, expected):
         assert phrase in document.text
@@ -349,7 +352,9 @@ def assert_loads_the_samples(documents):
 
 def assert_no_warnings_about_samples(caplog):
     for message in warnings_of(caplog):
-        assert not any(name in message for name in SAMPLE_NAMES), message
+        assert not any(
+            f"{documents_module.DEFAULT_DATA_DIR / name}:" in message for name in SAMPLE_NAMES
+        ), message
 
 
 @pytest.mark.integration

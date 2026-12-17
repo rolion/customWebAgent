@@ -1,3 +1,4 @@
 deepeval==4.3.7
 pytest-playwright==0.10.0
+# deepeval exige click < 8.4, y las versiones nuevas de huggingface_hub piden 8.4 o más.
 huggingface_hub==1.16.1

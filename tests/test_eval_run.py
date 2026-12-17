@@ -52,7 +52,7 @@ def test_el_indice_temporal_solo_tiene_el_libro(book):
 def test_el_informe_tiene_respuesta_fuentes_tokens_y_promedio(book, tmp_path):
     report = _run(book, tmp_path, _LLM())
 
-    assert report["complete"] is True
+    assert report["complete"] is False  # faltan las pruebas que leen la corrida
     entry = report["questions"]["q01"]
     assert entry["answer"] == "Respuesta."
     assert entry["sources"][0].startswith("computer-history.pdf (p. ")
@@ -73,6 +73,20 @@ def test_un_error_a_mitad_deja_informe_parcial_sin_secretos(book, tmp_path):
     assert report["error"] == "RuntimeError"
     assert list(report["questions"]) == ["q01"]
     assert "sk-" not in text and "ruta" not in text
+
+
+@pytest.mark.parametrize("score, complete", [(0.9, True), (None, False)])
+def test_el_informe_solo_esta_completo_si_se_midio_todo(book, tmp_path, score, complete):
+    index, data_dir = book
+    path = tmp_path / "report.json"
+    report = Report(path)
+    run_golden_set(load_golden_set()[:1], index, _LLM(), report, data_dir, top_k=3)
+    report.add_metric("q01", "faithfulness", score)
+
+    report.finish()
+
+    assert json.loads(path.read_text(encoding="utf-8"))["complete"] is complete
+    assert any(line.startswith("q01: 100 entrada") for line in report.summary())
 
 
 @pytest.mark.parametrize(

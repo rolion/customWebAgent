@@ -8,6 +8,23 @@ import pytest
 os.environ["DEEPEVAL_TELEMETRY_OPT_OUT"] = "YES"
 os.environ["DEEPEVAL_DISABLE_DOTENV"] = "1"
 
+_REPORT = pytest.StashKey()
+
+
+def pytest_sessionfinish(session, exitstatus):
+    report = session.config.stash.get(_REPORT, None)
+    # 0 y 1: la corrida llegó al final; otro código es una interrupción.
+    if report and exitstatus in (0, 1):
+        report.finish()
+
+
+def pytest_terminal_summary(terminalreporter, config):
+    report = config.stash.get(_REPORT, None)
+    if report:
+        terminalreporter.section("tokens, costo y métricas")
+        for line in report.summary():
+            terminalreporter.write_line(line)
+
 
 @pytest.fixture(scope="session")
 def prerequisites() -> None:
@@ -27,14 +44,16 @@ def golden_set():
 
 
 @pytest.fixture(scope="session")
-def report(prerequisites):
+def report(prerequisites, request):
     from tests.eval.run import Report
 
-    return Report()
+    request.config.stash[_REPORT] = Report()
+    return request.config.stash[_REPORT]
 
 
 @pytest.fixture(scope="session")
-def book_index(prerequisites, tmp_path_factory):
+def book_index(report, tmp_path_factory):
+    # Depende del informe para que un fallo al indexar no deje el de otra corrida.
     from tests.eval.run import build_book_index
 
     return build_book_index(tmp_path_factory.mktemp("libro"))

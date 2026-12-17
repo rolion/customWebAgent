@@ -5,6 +5,8 @@ import logging
 from tests.eval.checks import METRIC_THRESHOLD
 
 JUDGE_MODEL = "gpt-4o-mini"
+# Sin límite, el juez puede enumerar "verdades" del contexto hasta agotar el tiempo de espera.
+_TRUTHS_LIMIT = 30
 logger = logging.getLogger(__name__)
 
 
@@ -26,14 +28,18 @@ def measure(
         retrieval_context=context,
     )
     results = {}
-    for name, metric_class in (
-        ("faithfulness", FaithfulnessMetric),
-        ("answer_relevancy", AnswerRelevancyMetric),
-        ("contextual_recall", ContextualRecallMetric),
+    for name, metric_class, options in (
+        ("faithfulness", FaithfulnessMetric, {"truths_extraction_limit": _TRUTHS_LIMIT}),
+        ("answer_relevancy", AnswerRelevancyMetric, {}),
+        ("contextual_recall", ContextualRecallMetric, {}),
     ):
         # Síncrono: Playwright ya tiene un bucle de eventos en marcha.
         metric = metric_class(
-            threshold=METRIC_THRESHOLD, model=JUDGE_MODEL, async_mode=False, include_reason=False
+            threshold=METRIC_THRESHOLD,
+            model=JUDGE_MODEL,
+            async_mode=False,
+            include_reason=False,
+            **options,
         )
         try:
             metric.measure(case, _show_indicator=False)

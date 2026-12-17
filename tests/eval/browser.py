@@ -2,7 +2,9 @@
 
 from contextlib import contextmanager
 
-from src.webagent.language import SPANISH
+import gradio as gr
+
+from src.webagent.language import SPANISH, launch_options
 from src.webagent.ui import ESTILOS, build_ui
 
 _TIMEOUT_MS = 90_000
@@ -17,8 +19,14 @@ def serve(motor):
     """La UI en un puerto libre de 127.0.0.1; se cierra aunque la prueba falle."""
     interface = build_ui(motor)
     try:
+        # Las mismas opciones que app.py.
         interface.launch(
-            server_name="127.0.0.1", share=False, css=ESTILOS, prevent_thread_lock=True
+            server_name="127.0.0.1",
+            share=False,
+            theme=gr.themes.Soft(),
+            css=ESTILOS,
+            prevent_thread_lock=True,
+            **launch_options(),
         )
         yield interface.local_url
     finally:

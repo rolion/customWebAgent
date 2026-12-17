@@ -103,8 +103,31 @@ class Report:
         self.write()
 
     def finish(self) -> None:
-        self._data["complete"] = True
+        """Completo solo si no hubo error y todas las métricas se pudieron medir."""
+        entries = [*self._data["questions"].values(), *self._data["e2e"].values()]
+        unmeasured = any(None in entry["metrics"].values() for entry in entries)
+        self._data["complete"] = bool(self._data["questions"]) and not (
+            self._data["error"] or unmeasured
+        )
         self.write()
+
+    def summary(self) -> list[str]:
+        """Una línea por pregunta y los totales, para la consola."""
+        lines = []
+        for section in ("questions", "e2e"):
+            for name, entry in self._data[section].items():
+                scores = " ".join(
+                    f"{metric}={'-' if score is None else format(score, '.2f')}"
+                    for metric, score in entry["metrics"].items()
+                )
+                lines.append(
+                    f"{'e2e ' if section == 'e2e' else ''}{name}: "
+                    f"{entry['input_tokens']} entrada, {entry['output_tokens']} salida, "
+                    f"{entry['embedding_tokens']} embedding, US$ {entry['cost_usd']:.6f} {scores}"
+                )
+        lines.append(f"Costo promedio por pregunta: US$ {self._data['average_cost_usd']:.6f}")
+        lines.append(f"Costo del juez: US$ {self._data['judge_cost_usd']:.6f}")
+        return lines
 
     def fail(self, error: BaseException) -> None:
         # Solo el tipo: el mensaje puede traer la API key o rutas locales.
@@ -151,5 +174,4 @@ def run_golden_set(
     except BaseException as error:
         report.fail(error)
         raise
-    report.finish()
     return answers

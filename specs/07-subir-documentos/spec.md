@@ -96,6 +96,7 @@ Desde la pantalla del chat, la persona elige uno o varios archivos. Por cada uno
 - Los avisos de subida no se guardan en el historial del chat ni llegan al motor.
 - De un nombre con rutas solo se usa el nombre base.
 - Un nombre que el sistema no admite, o demasiado largo (también con el sufijo), se rechaza indicando que el nombre no es válido; no se acorta.
+  - Limitación comprobada al implementar: Gradio actúa antes de que la app reciba el archivo. Puede quitar símbolos del nombre (como `$`, `{`, `}` o el acento grave), cambiar un nombre reservado (`CON.txt` llega como `_CON.txt`) y recortar uno de más de 200 bytes. En esos casos la app guarda el nombre recibido y el aviso lo muestra; no puede rechazarlo.
 - `MAX_UPLOAD_MB` vacío usa 10, como las demás variables.
 - Si quedan vectores de un archivo borrado a mano y se sube otro con el mismo nombre, esos vectores antiguos se borran al indexar el nuevo.
 - Los duplicados se buscan en los archivos visibles y soportados; los ocultos no cuentan. El duplicado se informa aunque el existente no tenga texto.

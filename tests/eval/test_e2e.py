@@ -52,8 +52,8 @@ def test_pregunta_en_la_ui(ui, book_index, page, golden_set, report, question_id
         node.node.get_content(MetadataMode.NONE) for node in retriever.retrieve(question.input)
     ]
     results = measure(question.input, respuesta, question.expected_output, context)
-    for metric, (score, cost) in results.items():
-        report.add_metric(question_id, metric, score, section="e2e")
+    for metric, (score, cost, reason) in results.items():
+        report.add_metric(question_id, metric, score, section="e2e", reason=reason)
         report.add_judge_cost(cost)
-    low = {m: s for m, (s, _) in results.items() if s is None or s < METRIC_THRESHOLD}
+    low = {m: s for m, (s, *_) in results.items() if s is None or s < METRIC_THRESHOLD}
     assert not low, f"Bajo el umbral: {low}"

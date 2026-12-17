@@ -19,9 +19,9 @@ def test_cada_metrica_llega_al_umbral(answers, report):
             answer.question.expected_output,
             [chunk.text for chunk in answer.chunks],
         )
-        for metric, (score, cost) in results.items():
+        for metric, (score, cost, reason) in results.items():
             scores.setdefault(metric, {})[name] = score
-            report.add_metric(name, metric, score)
+            report.add_metric(name, metric, score, reason=reason)
             report.add_judge_cost(cost)
 
     check_metric_scores(scores)

@@ -88,6 +88,7 @@ class Report:
             **asdict(answer.usage),
             "cost_usd": answer.usage.cost_usd,
             "metrics": {},
+            "reasons": {},
         }
         # El promedio es solo del golden set; las e2e repiten preguntas.
         costs = [entry["cost_usd"] for entry in self._data["questions"].values()]
@@ -95,9 +96,16 @@ class Report:
         self.write()
 
     def add_metric(
-        self, question_id: str, metric: str, score: float | None, section: str = "questions"
+        self,
+        question_id: str,
+        metric: str,
+        score: float | None,
+        section: str = "questions",
+        reason: str | None = None,
     ) -> None:
-        self._data[section][question_id]["metrics"][metric] = score
+        entry = self._data[section][question_id]
+        entry["metrics"][metric] = score
+        entry["reasons"][metric] = reason
         self.write()
 
     def add_judge_cost(self, cost_usd: float) -> None:

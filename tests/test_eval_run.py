@@ -6,8 +6,10 @@ from types import SimpleNamespace
 import pytest
 from llama_index.core import MockEmbedding
 
+from tests.eval.costs import Usage
 from tests.eval.golden import load_golden_set
 from tests.eval.run import (
+    Answer,
     BOOK_PATH,
     E2E_IDS,
     METRIC_NAMES,
@@ -115,3 +117,16 @@ def test_el_informe_solo_esta_completo_si_se_midio_todo(
 def test_sin_requisitos_dice_que_falta(api_key, book_path, find, expected):
     with pytest.raises(PrerequisiteError, match=expected):
         check_prerequisites(api_key, book_path, find)
+
+
+def test_el_informe_guarda_la_explicacion_del_juez(tmp_path):
+    path = tmp_path / "informe.json"
+    report = Report(path)
+    question = load_golden_set()[0]
+    report.add_answer(Answer(question, "r", [], [], Usage(1, 1, 1)))
+
+    report.add_metric(question.id, "faithfulness", 0.5, reason="inventa un dato")
+
+    entry = json.loads(path.read_text(encoding="utf-8"))["questions"][question.id]
+    assert entry["metrics"] == {"faithfulness": 0.5}
+    assert entry["reasons"] == {"faithfulness": "inventa un dato"}

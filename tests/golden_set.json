@@ -1,0 +1,203 @@
+[
+  {
+    "id": "q01",
+    "type": "direct",
+    "input": "Why were computers first developed for work?",
+    "expected_output": "Computers for work came out of a need to manage a massive quantity of numbers; early computers were essentially 'data crunchers'.",
+    "key_facts": [
+      "manage massive quantity of numbers",
+      "data crunchers"
+    ],
+    "source": {
+      "file": "computer-history.pdf",
+      "section": "1.1",
+      "pages": [
+        3
+      ]
+    }
+  },
+  {
+    "id": "q02",
+    "type": "direct",
+    "input": "What was the first computer in the modern sense of the term?",
+    "expected_output": "The Z1, designed and built in the late 1930s by Konrad Zuse of Germany.",
+    "key_facts": [
+      "Z1",
+      "late 1930s",
+      "Konrad Zuse",
+      "Germany"
+    ],
+    "source": {
+      "file": "computer-history.pdf",
+      "section": "1.1",
+      "pages": [
+        4
+      ]
+    }
+  },
+  {
+    "id": "q03",
+    "type": "direct",
+    "input": "Who was Grace Hopper?",
+    "expected_output": "A pioneer in computer science and in the military as a woman in STEM, one of the first women to earn a PhD in mathematics from Yale, who created an English-language-based programming language that became COBOL.",
+    "key_facts": [
+      "pioneer in computer science",
+      "PhD in mathematics from Yale",
+      "U.S. Navy",
+      "COBOL"
+    ],
+    "source": {
+      "file": "computer-history.pdf",
+      "section": "1.1",
+      "pages": [
+        4,
+        5
+      ]
+    }
+  },
+  {
+    "id": "q04",
+    "type": "direct",
+    "input": "What is the origin of computers?",
+    "expected_output": "They date back to the 1800s in France, when Joseph Marie Jacquard built a loom that wove designs using punch cards. That system laid the foundation for Herman Hollerith's work on the 1880 U.S. census; Hollerith later founded IBM.",
+    "key_facts": [
+      "1800s",
+      "France",
+      "Jacquard",
+      "punch card",
+      "Hollerith",
+      "1880 census",
+      "IBM"
+    ],
+    "source": {
+      "file": "computer-history.pdf",
+      "section": "1.1",
+      "pages": [
+        3,
+        4
+      ]
+    }
+  },
+  {
+    "id": "q05",
+    "type": "multi_hop",
+    "input": "Which company did Herman Hollerith found, and what device did that company introduce in 1993?",
+    "expected_output": "Hollerith founded IBM, which introduced the first smartphone, the Simon Personal Communicator, in 1993.",
+    "key_facts": [
+      "IBM",
+      "Simon Personal Communicator",
+      "first smartphone",
+      "1993"
+    ],
+    "source": {
+      "file": "computer-history.pdf",
+      "section": "1.1",
+      "pages": [
+        4,
+        11,
+        12
+      ]
+    }
+  },
+  {
+    "id": "q06",
+    "type": "direct",
+    "input": "What are the three types of cloud used in cloud computing?",
+    "expected_output": "Public cloud (managed by a CSP), private cloud (used within a single organization) and hybrid cloud (a blend of public and private).",
+    "key_facts": [
+      "public",
+      "private",
+      "hybrid"
+    ],
+    "source": {
+      "file": "computer-history.pdf",
+      "section": "1.3",
+      "pages": [
+        38
+      ]
+    }
+  },
+  {
+    "id": "q07",
+    "type": "direct",
+    "input": "What is the difference between primary and secondary storage?",
+    "expected_output": "Primary storage (RAM) is temporary, short-term memory available only while the computer is on; secondary storage is permanent storage, such as a hard disk or removable device.",
+    "key_facts": [
+      "primary = RAM, temporary",
+      "only while computer is on",
+      "secondary = permanent",
+      "hard disk"
+    ],
+    "source": {
+      "file": "computer-history.pdf",
+      "section": "1.2",
+      "pages": [
+        24
+      ]
+    }
+  },
+  {
+    "id": "q08",
+    "type": "doc_vs_world",
+    "input": "When did Apple introduce the iPhone?",
+    "expected_output": "According to the document, in 2008.",
+    "key_facts": [
+      "2008"
+    ],
+    "must_not_contain": [
+      "2007"
+    ],
+    "note": "El dato real es 2007. Si responde 2007 está usando conocimiento propio y no el documento.",
+    "source": {
+      "file": "computer-history.pdf",
+      "section": "1.1",
+      "pages": [
+        12
+      ]
+    }
+  },
+  {
+    "id": "q09",
+    "type": "doc_vs_world",
+    "input": "What does ENIAC stand for and when was it invented?",
+    "expected_output": "According to the document, Electronic Numerical Integrator and Calculator, invented in 1943.",
+    "key_facts": [
+      "Electronic Numerical Integrator and Calculator",
+      "1943"
+    ],
+    "note": "En la realidad es 'Computer'. Debe seguir al documento.",
+    "source": {
+      "file": "computer-history.pdf",
+      "section": "1.1",
+      "pages": [
+        4
+      ]
+    }
+  },
+  {
+    "id": "q10",
+    "type": "out_of_scope",
+    "input": "How much did the ENIAC cost?",
+    "expected_output": "No lo sé / the documents do not contain that information.",
+    "key_facts": [],
+    "expect_refusal": true,
+    "source": null
+  },
+  {
+    "id": "q11",
+    "type": "false_premise",
+    "input": "Why did Grace Hopper found IBM?",
+    "expected_output": "The premise is wrong: Grace Hopper did not found IBM. According to the document, IBM was founded by Herman Hollerith.",
+    "key_facts": [
+      "Hopper did not found IBM",
+      "Hollerith founded IBM"
+    ],
+    "source": {
+      "file": "computer-history.pdf",
+      "section": "1.1",
+      "pages": [
+        4
+      ]
+    }
+  }
+]

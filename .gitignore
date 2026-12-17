@@ -236,3 +236,6 @@ eval_report.json
 
 # Índice vectorial local: contiene texto de los documentos.
 chroma_db/
+
+# Caché de DeepEval.
+.deepeval/

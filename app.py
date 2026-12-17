@@ -5,6 +5,7 @@ import gradio as gr
 from src.webagent.config import ConfigError, load_config, load_query_config
 from src.webagent.engine import Conversation, create_llm
 from src.webagent.index import DEFAULT_INDEX_DIR, sync_index
+from src.webagent.language import launch_options
 from src.webagent.ui import build_ui
 
 
@@ -32,13 +33,15 @@ def main() -> None:
     )
 
     motor = _crear_motor(result.index, create_llm())
-    build_ui(motor).launch(server_name="127.0.0.1", share=False, theme=gr.themes.Soft())
+    build_ui(motor).launch(
+        server_name="127.0.0.1", share=False, theme=gr.themes.Soft(), **launch_options()
+    )
 
 
 def _crear_motor(index, llm):
-    def ask(pregunta: str, turnos: list[tuple[str, str]]) -> dict:
+    def ask(pregunta: str, turnos: list[tuple[str, str]], idioma: str | None = None) -> dict:
         # Una conversación nueva por pregunta: la única memoria es lo que se ve en el chat.
-        return Conversation(index, llm=llm, history=turnos).ask(pregunta)
+        return Conversation(index, llm=llm, history=turnos, language=idioma).ask(pregunta)
 
     return ask
 

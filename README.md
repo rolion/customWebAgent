@@ -116,3 +116,14 @@ Antes de abrirlo actualiza el índice (ver arriba) y responde con el motor de pr
 
 - El motor recuerda lo que se ve en el chat (hasta 5 turnos): limpiar, deshacer o reintentar también lo borra de su memoria. Cada pestaña tiene su conversación.
 - Si el motor falla, el chat muestra un aviso y la consola solo el tipo de error.
+
+### Idioma
+
+El idioma se elige en la propia web: **Configuración** (al pie de la página) → **Idioma**. No hay variable en `.env`.
+
+- Con un idioma elegido, las respuestas de la IA salen en ese idioma, aunque preguntes o tus documentos estén en otro. También `No lo sé.`, la lista de fuentes y los avisos y errores del chat.
+- Sin elegirlo no cambia nada: la IA responde en el idioma de la pregunta y los mensajes fijos salen en español, aunque Gradio muestre sus botones en el idioma del navegador.
+- La elección dura lo que la pestaña: al recargar la página, Gradio vuelve al idioma del navegador. Las respuestas anteriores no se traducen.
+- Si quieres el idioma en el que ya se ve la web (el del navegador), elige otro y vuelve a él: seleccionar el que ya está marcado no cuenta como elección.
+- Los textos propios de la app (título y textos de ayuda del chat) siguen en español.
+

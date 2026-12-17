@@ -6,6 +6,8 @@ from dotenv import load_dotenv
 DEFAULT_CHUNK_SIZE = 512
 DEFAULT_CHUNK_OVERLAP = 50
 DEFAULT_TOP_K = 3
+DEFAULT_MAX_UPLOAD_MB = 10
+BYTES_PER_MB = 1024 * 1024
 # SentenceSplitter no cuenta el separador entre metadatos y texto (hasta 2 tokens).
 # Este margen se le resta al tamaño para que ningún chunk lo supere.
 SIZE_MARGIN = 5
@@ -29,6 +31,15 @@ class ChunkingConfig:
 @dataclass(frozen=True)
 class QueryConfig:
     top_k: int = DEFAULT_TOP_K
+
+
+@dataclass(frozen=True)
+class UploadConfig:
+    max_mb: int = DEFAULT_MAX_UPLOAD_MB
+
+    @property
+    def max_bytes(self) -> int:
+        return self.max_mb * BYTES_PER_MB
 
 
 def load_config() -> Config:
@@ -69,6 +80,12 @@ def load_query_config(top_k: int | None = None) -> QueryConfig:
     if type(top_k) is not int or top_k < 1:
         raise ConfigError(f"top_k debe ser un número entero de 1 o más, no {top_k!r}.")
     return QueryConfig(top_k=top_k)
+
+
+def load_upload_config() -> UploadConfig:
+    """Tamaño máximo de cada archivo subido desde la web."""
+    load_dotenv()
+    return UploadConfig(_read_int("MAX_UPLOAD_MB", DEFAULT_MAX_UPLOAD_MB, minimum=1))
 
 
 def _read_int(name: str, default: int, minimum: int) -> int:

@@ -137,4 +137,4 @@ El idioma se elige en la propia web: **Configuración** (al pie de la página) �
 - Sin elegirlo no cambia nada: la IA responde en el idioma de la pregunta y los mensajes fijos salen en español, aunque Gradio muestre sus botones en el idioma del navegador.
 - La elección dura lo que la pestaña: al recargar la página, Gradio vuelve al idioma del navegador. Las respuestas anteriores no se traducen.
 - Si quieres el idioma en el que ya se ve la web (el del navegador), elige otro y vuelve a él: seleccionar el que ya está marcado no cuenta como elección.
-- Los textos propios de la app (título y textos de ayuda del chat) y los del panel de subida de documentos siguen en español.
+- También cambian al elegirlo los textos de ayuda del chat y el panel "Documentos" con sus avisos de subida. Los avisos que ya estaban en pantalla se quedan como estaban. El nombre "Custom Web Agent" no se traduce.

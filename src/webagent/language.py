@@ -6,6 +6,7 @@ solo si la persona lo cambió. Sin elección no se envía nada y nada cambia.
 """
 
 import json
+from collections.abc import Callable
 from typing import NamedTuple
 
 import gradio as gr
@@ -14,6 +15,8 @@ HEADER = "x-webagent-lang"
 # Texto oculto que Gradio traduce: siempre muestra el código del idioma activo.
 MARKER_ID = "webagent-locale"
 _MARKER_KEY = "webagent.locale"
+# Botón oculto que el script pulsa al cambiar el idioma, para traducir lo ya pintado.
+TRIGGER_ID = "webagent-translate"
 
 
 class Language(NamedTuple):
@@ -204,7 +207,7 @@ def chosen_language(request: gr.Request | None) -> str | None:
     return code if code in LANGUAGES else None
 
 
-_HEAD_TEMPLATE = """<style>#%(marker)s { display: none !important; }</style>
+_HEAD_TEMPLATE = """<style>#%(marker)s, #%(trigger)s { display: none !important; }</style>
 <script>
 (() => {
   const codes = %(codes)s;
@@ -214,7 +217,9 @@ _HEAD_TEMPLATE = """<style>#%(marker)s { display: none !important; }</style>
     const code = document.getElementById("%(marker)s")?.textContent.trim();
     if (!codes.includes(code)) return;
     initial ??= code;
-    if (chosen || code !== initial) chosen = code;
+    if (code === chosen || (!chosen && code === initial)) return;
+    chosen = code;
+    document.getElementById("%(trigger)s")?.click();
   }).observe(document, { subtree: true, childList: true, characterData: true });
 
   const originalFetch = window.fetch;
@@ -230,6 +235,7 @@ _HEAD_TEMPLATE = """<style>#%(marker)s { display: none !important; }</style>
 
 HEAD = _HEAD_TEMPLATE % {
     "marker": MARKER_ID,
+    "trigger": TRIGGER_ID,
     "codes": json.dumps(list(LANGUAGES)),
     "header": HEADER,
 }
@@ -244,3 +250,10 @@ def launch_options() -> dict:
 def add_marker() -> None:
     """Añade el texto oculto. Llamar dentro del `with` de la interfaz."""
     gr.Markdown(gr.I18n()(_MARKER_KEY), elem_id=MARKER_ID)
+
+
+def add_translation_trigger(translate: Callable, outputs: list) -> None:
+    """`translate` se llama al elegir idioma. Llamar dentro del `with` de la interfaz."""
+    gr.Button(elem_id=TRIGGER_ID).click(
+        translate, outputs=outputs, queue=False, api_visibility="private"
+    )

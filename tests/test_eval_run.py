@@ -1,0 +1,88 @@
+"""La corrida de la evaluación, con LLM y embeddings falsos."""
+
+import json
+from types import SimpleNamespace
+
+import pytest
+from llama_index.core import MockEmbedding
+
+from tests.eval.golden import load_golden_set
+from tests.eval.run import (
+    BOOK_PATH,
+    PrerequisiteError,
+    Report,
+    build_book_index,
+    check_prerequisites,
+    run_golden_set,
+)
+
+
+class _LLM:
+    def __init__(self, fail_after=None):
+        self.calls = 0
+        self._fail_after = fail_after
+
+    def chat(self, messages):
+        if self.calls == self._fail_after:
+            raise RuntimeError(r"401 sk-secreta en C:\ruta\local")
+        self.calls += 1
+        return SimpleNamespace(
+            raw=SimpleNamespace(usage=SimpleNamespace(prompt_tokens=100, completion_tokens=10)),
+            message=SimpleNamespace(content="Respuesta."),
+        )
+
+
+@pytest.fixture(scope="module")
+def book(tmp_path_factory):
+    return build_book_index(tmp_path_factory.mktemp("eval"), embed_model=MockEmbedding(embed_dim=1536))
+
+
+def _run(book, tmp_path, llm):
+    index, data_dir = book
+    path = tmp_path / "report.json"
+    questions = load_golden_set()[:2]
+    run_golden_set(questions, index, llm, Report(path), data_dir, top_k=3)
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_el_indice_temporal_solo_tiene_el_libro(book):
+    assert [path.name for path in book[1].iterdir()] == [BOOK_PATH.name]
+
+
+def test_el_informe_tiene_respuesta_fuentes_tokens_y_promedio(book, tmp_path):
+    report = _run(book, tmp_path, _LLM())
+
+    assert report["complete"] is True
+    entry = report["questions"]["q01"]
+    assert entry["answer"] == "Respuesta."
+    assert entry["sources"][0].startswith("computer-history.pdf (p. ")
+    assert (entry["input_tokens"], entry["output_tokens"]) == (100, 10)
+    assert entry["embedding_tokens"] > 0
+    assert report["average_cost_usd"] == pytest.approx(
+        sum(q["cost_usd"] for q in report["questions"].values()) / 2
+    )
+
+
+def test_un_error_a_mitad_deja_informe_parcial_sin_secretos(book, tmp_path):
+    with pytest.raises(RuntimeError):
+        _run(book, tmp_path, _LLM(fail_after=1))
+
+    text = (tmp_path / "report.json").read_text(encoding="utf-8")
+    report = json.loads(text)
+    assert report["complete"] is False
+    assert report["error"] == "RuntimeError"
+    assert list(report["questions"]) == ["q01"]
+    assert "sk-" not in text and "ruta" not in text
+
+
+@pytest.mark.parametrize(
+    "api_key, book_path, find, expected",
+    [
+        ("", BOOK_PATH, lambda name: True, "OPENAI_API_KEY"),
+        ("sk-x", BOOK_PATH.with_name("no-esta.pdf"), lambda name: True, "no-esta.pdf"),
+        ("sk-x", BOOK_PATH, lambda name: None, "requirements-eval.txt"),
+    ],
+)
+def test_sin_requisitos_dice_que_falta(api_key, book_path, find, expected):
+    with pytest.raises(PrerequisiteError, match=expected):
+        check_prerequisites(api_key, book_path, find)

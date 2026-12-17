@@ -12,6 +12,7 @@ from src.webagent.config import (
 from src.webagent.documents import DEFAULT_DATA_DIR
 from src.webagent.engine import Conversation, create_llm
 from src.webagent.index import DEFAULT_INDEX_DIR, add_file, sync_index
+from src.webagent.language import launch_options
 from src.webagent.ui import ESTILOS, build_ui
 from src.webagent.uploads import Uploader
 
@@ -42,13 +43,19 @@ def main() -> None:
 
     motor = _crear_motor(result.index, create_llm())
     interfaz = build_ui(motor, _crear_subida(upload_config.max_bytes), upload_config.max_mb)
-    interfaz.launch(server_name="127.0.0.1", share=False, theme=gr.themes.Soft(), css=ESTILOS)
+    interfaz.launch(
+        server_name="127.0.0.1",
+        share=False,
+        theme=gr.themes.Soft(),
+        css=ESTILOS,
+        **launch_options(),
+    )
 
 
 def _crear_motor(index, llm):
-    def ask(pregunta: str, turnos: list[tuple[str, str]]) -> dict:
+    def ask(pregunta: str, turnos: list[tuple[str, str]], idioma: str | None = None) -> dict:
         # Una conversación nueva por pregunta: la única memoria es lo que se ve en el chat.
-        return Conversation(index, llm=llm, history=turnos).ask(pregunta)
+        return Conversation(index, llm=llm, history=turnos, language=idioma).ask(pregunta)
 
     return ask
 

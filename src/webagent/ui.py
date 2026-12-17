@@ -12,14 +12,16 @@ from collections.abc import Callable
 import gradio as gr
 
 from src.webagent.config import DEFAULT_MAX_UPLOAD_MB
+from src.webagent.language import SPANISH, add_marker, chosen_language, messages_for
 from src.webagent.uploads import Status, UploadResult
 
 logger = logging.getLogger(__name__)
 
 LIMITE_CARACTERES = 2000
-MENSAJE_PREGUNTA_VACIA = "Escribe una pregunta."
-MENSAJE_PREGUNTA_LARGA = f"La pregunta supera los {LIMITE_CARACTERES} caracteres."
-MENSAJE_ERROR = "No pude responder tu pregunta. Inténtalo de nuevo en unos momentos."
+# En español, el idioma sin elección; los demás están en `language.py`.
+MENSAJE_PREGUNTA_VACIA = SPANISH.empty_question
+MENSAJE_PREGUNTA_LARGA = SPANISH.long_question.format(limit=LIMITE_CARACTERES)
+MENSAJE_ERROR = SPANISH.error
 
 TEXTO_DE_AYUDA = "Escribe tu pregunta…"
 _CLASE_RESULTADOS = "resultados-de-subida"
@@ -27,7 +29,8 @@ _CLASE_RESULTADOS = "resultados-de-subida"
 ESTILOS = f".{_CLASE_RESULTADOS}, .{_CLASE_RESULTADOS} * {{ overflow-wrap: anywhere; }}"
 
 Turnos = list[tuple[str, str]]
-Motor = Callable[[str, Turnos], dict]
+# Con un idioma elegido recibe además su código como tercer argumento.
+Motor = Callable[..., dict]
 Subida = Callable[[list[str]], list[UploadResult]]
 
 MENSAJE_ERROR_DE_SUBIDA = "No pude subir los archivos. Inténtalo de nuevo en unos momentos."
@@ -41,18 +44,21 @@ _RECHAZOS = {
 }
 
 
-def responder(pregunta: str | None, ask: Motor, turnos: Turnos = ()) -> str | list[str]:
+def responder(
+    pregunta: str | None, ask: Motor, turnos: Turnos = (), idioma: str | None = None
+) -> str | list[str]:
     """Devuelve un aviso, o dos mensajes: la respuesta y sus fuentes.
 
     Van separados para que un Markdown o HTML a medias en la respuesta no las deforme.
     """
     pregunta = (pregunta or "").strip()
-    problema = _problema_de_la_pregunta(pregunta)
+    problema = _problema_de_la_pregunta(pregunta, idioma)
     if problema:
         return problema
 
     try:
-        respuesta, fuentes = _leer_resultado(ask(pregunta, list(turnos)))
+        extra = (idioma,) if idioma else ()
+        respuesta, fuentes = _leer_resultado(ask(pregunta, list(turnos), *extra))
     except KeyboardInterrupt:
         raise
     # BaseException: un índice dañado puede llegar como PanicException de Chroma.
@@ -60,9 +66,9 @@ def responder(pregunta: str | None, ask: Motor, turnos: Turnos = ()) -> str | li
         # Cualquier fallo del motor se oculta al usuario para que la app siga en pie.
         # Solo el tipo: el mensaje y la traza pueden traer la API key o texto de documentos.
         logger.error("El motor no pudo responder (%s)", type(error).__name__)
-        return MENSAJE_ERROR
+        return messages_for(idioma).error
 
-    return [respuesta, _formatear_fuentes(fuentes)]
+    return [respuesta, _formatear_fuentes(fuentes, idioma)]
 
 
 def turnos_visibles(historial: list[dict]) -> Turnos:
@@ -82,11 +88,11 @@ def _texto(contenido: str | list[dict]) -> str:
     return "".join(bloque.get("text", "") for bloque in contenido)
 
 
-def _problema_de_la_pregunta(pregunta: str) -> str | None:
+def _problema_de_la_pregunta(pregunta: str, idioma: str | None) -> str | None:
     if not pregunta:
-        return MENSAJE_PREGUNTA_VACIA
+        return messages_for(idioma).empty_question
     if len(pregunta) > LIMITE_CARACTERES:
-        return MENSAJE_PREGUNTA_LARGA
+        return messages_for(idioma).long_question.format(limit=LIMITE_CARACTERES)
     return None
 
 
@@ -104,12 +110,13 @@ def _leer_resultado(resultado: object) -> tuple[str, list[str]]:
     return respuesta, fuentes
 
 
-def _formatear_fuentes(fuentes: list[str]) -> str:
+def _formatear_fuentes(fuentes: list[str], idioma: str | None) -> str:
     nombres = (_en_una_linea(fuente) for fuente in fuentes)
     unicas = dict.fromkeys(nombre for nombre in nombres if nombre)
     if not unicas:
-        return "Sin fuentes"
-    return "**Fuentes:**\n" + "\n".join(f"- {_literal(fuente)}" for fuente in unicas)
+        return messages_for(idioma).no_sources
+    lista = "\n".join(f"- {_literal(fuente)}" for fuente in unicas)
+    return f"**{messages_for(idioma).sources}:**\n{lista}"
 
 
 def _literal(texto: str) -> str:
@@ -153,8 +160,11 @@ def _en_una_linea(texto: str) -> str:
 def build_ui(
     ask: Motor, subir: Subida | None = None, limite_mb: int = DEFAULT_MAX_UPLOAD_MB
 ) -> gr.ChatInterface:
+    def chat(pregunta: str, historial: list[dict], request: gr.Request = None):
+        return responder(pregunta, ask, turnos_visibles(historial), chosen_language(request))
+
     interfaz = gr.ChatInterface(
-        fn=lambda pregunta, historial: responder(pregunta, ask, turnos_visibles(historial)),
+        fn=chat,
         title="Custom Web Agent",
         chatbot=gr.Chatbot(
             show_label=False,
@@ -177,6 +187,8 @@ def build_ui(
     _reponer_texto_de_ayuda(interfaz)
     if subir:
         _anadir_panel_de_subida(interfaz, subir, limite_mb)
+    with interfaz:
+        add_marker()
     return interfaz
 
 
@@ -205,6 +217,6 @@ def _reponer_texto_de_ayuda(interfaz: gr.ChatInterface) -> None:
         )
 
 
-def _validar_en_formulario(pregunta: str) -> dict:
-    problema = _problema_de_la_pregunta((pregunta or "").strip())
+def _validar_en_formulario(pregunta: str, request: gr.Request = None) -> dict:
+    problema = _problema_de_la_pregunta((pregunta or "").strip(), chosen_language(request))
     return gr.validate(problema is None, problema or "")

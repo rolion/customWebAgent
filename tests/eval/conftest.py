@@ -15,7 +15,9 @@ def pytest_sessionfinish(session, exitstatus):
     report = session.config.stash.get(_REPORT, None)
     # 0 y 1: la corrida llegó al final; otro código es una interrupción.
     if report and exitstatus in (0, 1):
-        report.finish()
+        from tests.eval.golden import load_golden_set
+
+        report.finish(load_golden_set())
 
 
 def pytest_terminal_summary(terminalreporter, config):

@@ -9,6 +9,8 @@ from llama_index.core import MockEmbedding
 from tests.eval.golden import load_golden_set
 from tests.eval.run import (
     BOOK_PATH,
+    E2E_IDS,
+    METRIC_NAMES,
     PrerequisiteError,
     Report,
     build_book_index,
@@ -75,15 +77,28 @@ def test_un_error_a_mitad_deja_informe_parcial_sin_secretos(book, tmp_path):
     assert "sk-" not in text and "ruta" not in text
 
 
-@pytest.mark.parametrize("score, complete", [(0.9, True), (None, False)])
-def test_el_informe_solo_esta_completo_si_se_midio_todo(book, tmp_path, score, complete):
+@pytest.mark.parametrize(
+    "missing, score, complete",
+    [(None, 0.9, True), (None, None, False), ("metric", 0.9, False), ("e2e", 0.9, False)],
+)
+def test_el_informe_solo_esta_completo_si_se_midio_todo(
+    book, tmp_path, missing, score, complete
+):
     index, data_dir = book
     path = tmp_path / "report.json"
     report = Report(path)
-    run_golden_set(load_golden_set()[:1], index, _LLM(), report, data_dir, top_k=3)
-    report.add_metric("q01", "faithfulness", score)
+    questions = load_golden_set()
+    answers = run_golden_set(questions, index, _LLM(), report, data_dir, top_k=3)
+    e2e = E2E_IDS[:-1] if missing == "e2e" else E2E_IDS
+    for name in e2e:
+        report.add_answer(answers[name], section="e2e")
+    for section, names in (("questions", answers), ("e2e", e2e)):
+        for name in names:
+            for metric in METRIC_NAMES if answers[name].question.source else ():
+                if not (missing == "metric" and name == "q11"):
+                    report.add_metric(name, metric, score, section=section)
 
-    report.finish()
+    report.finish(questions)
 
     assert json.loads(path.read_text(encoding="utf-8"))["complete"] is complete
     assert any(line.startswith("q01: 100 entrada") for line in report.summary())

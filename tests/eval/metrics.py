@@ -7,6 +7,8 @@ from tests.eval.checks import METRIC_THRESHOLD
 JUDGE_MODEL = "gpt-4o-mini"
 # Sin límite, el juez puede enumerar "verdades" del contexto hasta agotar el tiempo de espera.
 _TRUTHS_LIMIT = 30
+# El juez a veces agota el tiempo de espera sin motivo aparente.
+_ATTEMPTS = 2
 logger = logging.getLogger(__name__)
 
 
@@ -34,17 +36,26 @@ def measure(
         ("contextual_recall", ContextualRecallMetric, {}),
     ):
         # Síncrono: Playwright ya tiene un bucle de eventos en marcha.
-        metric = metric_class(
-            threshold=METRIC_THRESHOLD,
-            model=JUDGE_MODEL,
-            async_mode=False,
-            include_reason=False,
-            **options,
+        results[name] = measure_with_retry(
+            name,
+            lambda: metric_class(
+                threshold=METRIC_THRESHOLD,
+                model=JUDGE_MODEL,
+                async_mode=False,
+                include_reason=False,
+                **options,
+            ),
+            case,
         )
+    return results
+
+
+def measure_with_retry(name: str, create_metric, case) -> tuple[float | None, float]:
+    for _ in range(_ATTEMPTS):
+        metric = create_metric()
         try:
             metric.measure(case, _show_indicator=False)
-            results[name] = (metric.score, metric.evaluation_cost or 0.0)
+            return metric.score, metric.evaluation_cost or 0.0
         except Exception as error:
             logger.error("DeepEval no pudo medir %s (%s)", name, type(error).__name__)
-            results[name] = (None, 0.0)
-    return results
+    return None, 0.0

@@ -18,6 +18,8 @@ from tests.eval.golden import Question
 
 BOOK_PATH = DEFAULT_DATA_DIR / "computer-history.pdf"
 REPORT_PATH = Path(__file__).resolve().parents[2] / "eval_report.json"
+METRIC_NAMES = ("faithfulness", "answer_relevancy", "contextual_recall")
+E2E_IDS = ("q02", "q08", "q10")
 _DEPENDENCIES = ("deepeval", "playwright", "pytest_playwright")
 
 
@@ -102,14 +104,24 @@ class Report:
         self._data["judge_cost_usd"] += cost_usd
         self.write()
 
-    def finish(self) -> None:
-        """Completo solo si no hubo error y todas las métricas se pudieron medir."""
-        entries = [*self._data["questions"].values(), *self._data["e2e"].values()]
-        unmeasured = any(None in entry["metrics"].values() for entry in entries)
-        self._data["complete"] = bool(self._data["questions"]) and not (
-            self._data["error"] or unmeasured
+    def finish(self, questions: list[Question]) -> None:
+        """Completo solo con todas las preguntas, e2e y métricas, y sin errores."""
+        sourced = {question.id for question in questions if question.source}
+        expected = {"questions": [question.id for question in questions], "e2e": E2E_IDS}
+        self._data["complete"] = not self._data["error"] and all(
+            self._is_measured(section, name, name in sourced)
+            for section, names in expected.items()
+            for name in names
         )
         self.write()
+
+    def _is_measured(self, section: str, question_id: str, has_metrics: bool) -> bool:
+        entry = self._data[section].get(question_id)
+        if entry is None:
+            return False
+        return not has_metrics or all(
+            entry["metrics"].get(metric) is not None for metric in METRIC_NAMES
+        )
 
     def summary(self) -> list[str]:
         """Una línea por pregunta y los totales, para la consola."""

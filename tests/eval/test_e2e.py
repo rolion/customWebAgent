@@ -11,6 +11,7 @@ from tests.eval.checks import (
     check_refusal,
     citation_hit,
 )
+from tests.eval.run import E2E_IDS, Answer
 
 pytestmark = pytest.mark.eval
 
@@ -24,16 +25,16 @@ def ui(book_index, llm):
         yield url, meter
 
 
-@pytest.mark.parametrize("question_id", ["q02", "q08", "q10"])
+@pytest.mark.parametrize("question_id", E2E_IDS)
 def test_pregunta_en_la_ui(ui, book_index, page, golden_set, report, question_id):
     from llama_index.core.utils import get_tokenizer
 
     from src.webagent.config import load_query_config
     from tests.eval.metrics import measure
-    from tests.eval.run import Answer
 
     url, meter = ui
     question = next(q for q in golden_set if q.id == question_id)
+    meter.take(embedding_tokens=0)  # lo que dejó a medias una pregunta que falló
     page.goto(url)
     respuesta, fuentes = ask_in_ui(page, question.input)
     usage = meter.take(embedding_tokens=len(get_tokenizer()(question.input)))
@@ -50,9 +51,9 @@ def test_pregunta_en_la_ui(ui, book_index, page, golden_set, report, question_id
     context = [
         node.node.get_content(MetadataMode.NONE) for node in retriever.retrieve(question.input)
     ]
-    for metric, (score, cost) in measure(
-        question.input, respuesta, question.expected_output, context
-    ).items():
+    results = measure(question.input, respuesta, question.expected_output, context)
+    for metric, (score, cost) in results.items():
         report.add_metric(question_id, metric, score, section="e2e")
         report.add_judge_cost(cost)
-        assert score is not None and score >= METRIC_THRESHOLD, f"{metric}: {score}"
+    low = {m: s for m, (s, _) in results.items() if s is None or s < METRIC_THRESHOLD}
+    assert not low, f"Bajo el umbral: {low}"

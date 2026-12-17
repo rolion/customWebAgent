@@ -18,6 +18,8 @@ from src.webagent.index import NameTooLongError
 
 # Límite de NTFS y ext4; contarlo en bytes sirve para los dos.
 _MAX_NAME_BYTES = 255
+# MAX_PATH de Windows sin rutas largas.
+_MAX_PATH_LENGTH = 260
 _FORBIDDEN_CHARACTERS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 _RESERVED_NAMES = re.compile(r"(con|prn|aux|nul|com\d|lpt\d)(\..*)?", re.IGNORECASE)
 
@@ -66,7 +68,7 @@ class Uploader:
                 return UploadResult(name, Status.FAILED)
 
     def _rejection(self, source: Path, name: str) -> UploadResult | None:
-        if not _is_valid_name(name):
+        if not _is_valid_name(name) or _was_too_long_to_receive(source):
             return UploadResult(name, Status.INVALID_NAME)
         if Path(name).suffix.lower() not in SUPPORTED_EXTENSIONS:
             return UploadResult(name, Status.UNSUPPORTED)
@@ -145,6 +147,11 @@ def _is_valid_name(name: str) -> bool:
         or _FORBIDDEN_CHARACTERS.search(name)
         or _RESERVED_NAMES.fullmatch(name)
     )
+
+
+def _was_too_long_to_receive(source: Path) -> bool:
+    """Gradio anuncia la ruta del temporal aunque Windows no le deje crearlo."""
+    return len(str(source)) >= _MAX_PATH_LENGTH and not source.exists()
 
 
 def _digest(path: Path) -> bytes:

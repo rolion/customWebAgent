@@ -12,7 +12,7 @@ from src.webagent.config import (
 from src.webagent.documents import DEFAULT_DATA_DIR
 from src.webagent.engine import Conversation, create_llm
 from src.webagent.index import DEFAULT_INDEX_DIR, add_file, sync_index
-from src.webagent.ui import build_ui
+from src.webagent.ui import ESTILOS, build_ui
 from src.webagent.uploads import Uploader
 
 
@@ -42,7 +42,7 @@ def main() -> None:
 
     motor = _crear_motor(result.index, create_llm())
     interfaz = build_ui(motor, _crear_subida(upload_config.max_bytes), upload_config.max_mb)
-    interfaz.launch(server_name="127.0.0.1", share=False, theme=gr.themes.Soft())
+    interfaz.launch(server_name="127.0.0.1", share=False, theme=gr.themes.Soft(), css=ESTILOS)
 
 
 def _crear_motor(index, llm):

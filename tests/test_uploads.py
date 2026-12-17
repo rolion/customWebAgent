@@ -94,7 +94,26 @@ def test_de_una_ruta_solo_usa_el_nombre(entorno, source):
     [result] = entorno.subir(source)
 
     assert result.name == "x.txt"
-    assert entorno.archivos() == []
+
+
+def test_una_ruta_con_saltos_de_carpeta_acaba_dentro_de_data(entorno, tmp_path):
+    entorno.archivo("x.txt")
+    source = f"{entorno.origen}/1/../1/x.txt"
+
+    [result] = entorno.subir(source)
+
+    assert result.stored_as == "x.txt"
+    assert entorno.archivos() == ["x.txt"]
+    assert not (tmp_path / "x.txt").exists()
+
+
+def test_un_nombre_que_gradio_no_pudo_guardar_por_largo_no_es_valido(entorno):
+    """Con rutas de 260 o más, Windows impide a Gradio crear el temporal que anuncia."""
+    source = entorno.origen / ("c" * 100) / ("x" * 190 + ".txt")
+
+    [result] = entorno.subir(source)
+
+    assert result.status is Status.INVALID_NAME
 
 
 def test_un_nombre_demasiado_largo_para_el_sistema_no_es_valido(entorno):

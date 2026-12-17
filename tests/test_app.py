@@ -229,6 +229,7 @@ def test_main_lanza_una_vez_la_interfaz_solo_en_local(monkeypatch, interfaces):
     assert callable(motor)
     assert opciones["server_name"] == "127.0.0.1"
     assert opciones["share"] is False
+    assert "overflow-wrap: anywhere" in opciones["css"]
 
 
 def test_la_app_real_ignora_las_variables_que_la_abririan(monkeypatch):

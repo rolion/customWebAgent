@@ -22,6 +22,9 @@ MENSAJE_PREGUNTA_LARGA = f"La pregunta supera los {LIMITE_CARACTERES} caracteres
 MENSAJE_ERROR = "No pude responder tu pregunta. Inténtalo de nuevo en unos momentos."
 
 TEXTO_DE_AYUDA = "Escribe tu pregunta…"
+_CLASE_RESULTADOS = "resultados-de-subida"
+# Un nombre largo sin espacios no cabe en el panel si no se puede partir.
+ESTILOS = f".{_CLASE_RESULTADOS}, .{_CLASE_RESULTADOS} * {{ overflow-wrap: anywhere; }}"
 
 Turnos = list[tuple[str, str]]
 Motor = Callable[[str, Turnos], dict]
@@ -181,7 +184,7 @@ def _anadir_panel_de_subida(interfaz: gr.ChatInterface, subir: Subida, limite_mb
     with interfaz, gr.Sidebar(label="Documentos"):
         gr.Markdown(f"### Documentos\nPDF, TXT, DOCX o CSV, hasta {limite_mb} MB cada uno.")
         archivos = gr.File(label="Subir documentos", file_count="multiple", height=180)
-        resultados = gr.Markdown()
+        resultados = gr.Markdown(elem_classes=_CLASE_RESULTADOS)
         archivos.upload(
             lambda rutas: subir_archivos(rutas, subir, limite_mb),
             inputs=archivos,

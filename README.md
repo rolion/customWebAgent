@@ -126,4 +126,5 @@ En el panel "Documentos" del chat se suben uno o varios archivos PDF, TXT, DOCX 
 - Se rechazan los formatos no soportados, los archivos sin texto y los nombres no válidos.
 - Un contenido idéntico a un documento existente se rechaza, aunque tenga otro nombre.
 - Si el nombre ya existe con otro contenido, se guardan ambos: `informe (2).pdf`.
+- Gradio puede quitar símbolos de un nombre o recortarlo si es muy largo; el aviso muestra con qué nombre quedó.
 - Para quitar un documento, bórralo de `data/` y reinicia la app.

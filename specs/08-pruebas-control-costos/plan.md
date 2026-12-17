@@ -15,3 +15,11 @@ Rama: `feat/08-pruebas-control-costos`. Cada tarea: prueba que falla, implementa
 | [x] 9 | Correr `pytest -m eval`, ajustar el prompt si hace falta y documentar comandos, costo y revisión del dashboard | `src/webagent/engine.py` (solo si falla), `README.md` | — | CA-03 a CA-13 |
 
 Las pruebas con gasto se escriben en las tareas 7 y 8 y se ejecutan en la 9. CP-06 (revisión manual del golden set) se hace en la tarea 2.
+
+## Cambios al motor acordados después de QA
+
+Para estabilizar la evaluación, además del prompt:
+
+- `TOP_K` por defecto pasa de 3 a 8: el dato de q05 sale en el puesto 7.
+- Los fragmentos de un archivo se entregan al modelo en orden de lectura.
+- Sin idioma elegido, las preguntas en inglés se detectan en código (`looks_english`).

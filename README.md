@@ -103,7 +103,7 @@ chunks = embed_chunks(split_documents(load_documents()))
 Desde código, `sync_index()` (`src/webagent/index.py`) devuelve un `VectorStoreIndex` listo para consultar:
 
 ```python
-retriever = sync_index().index.as_retriever(similarity_top_k=3)
+retriever = sync_index().index.as_retriever(similarity_top_k=8)
 ```
 
 Chroma funciona dentro de la aplicación: no hace falta Docker ni contratar un servicio.
@@ -124,7 +124,7 @@ conversation.reset()
 - Responde con `gpt-4o-mini` usando solo los documentos. Si no está en ellos: `No lo sé.` y `fuentes` vacía. El modelo puede equivocarse: comprueba las fuentes.
 - `fuentes` son los archivos (y páginas) entregados al modelo, aunque no haya usado todos.
 - Recuerda los últimos 5 turnos y reformula las repreguntas (una llamada más).
-- `TOP_K` (3) se cambia en `.env`.
+- `TOP_K` (8) se cambia en `.env`.
 - Si mueves la carpeta del proyecto, las fuentes muestran solo el nombre del archivo hasta que borres `chroma_db/` y vuelvas a indexar.
 - Los errores de OpenAI llegan como excepción a quien llama. No actives los logs en `DEBUG`: LlamaIndex escribe en ellos el texto de tus documentos.
 

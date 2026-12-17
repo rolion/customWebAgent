@@ -6,6 +6,7 @@ solo si la persona lo cambió. Sin elección no se envía nada y nada cambia.
 """
 
 import json
+import re
 from typing import NamedTuple
 
 import gradio as gr
@@ -190,6 +191,19 @@ LANGUAGES = {
         "問題超過 {limit} 個字元。", "無法回答你的問題。請稍後再試。",
     ),
 }  # fmt: skip
+
+
+# Palabras que delatan una pregunta en inglés y no se usan en los idiomas vecinos.
+_ENGLISH_WORDS = frozenset(
+    {"the", "what", "who", "why", "how", "when", "where", "which", "did", "does", "between"}
+)
+
+
+def looks_english(question: str) -> bool:
+    """Pistas suficientes para pedir la respuesta en inglés; si hay dudas, no."""
+    if any(mark in question for mark in "¿¡ñÑ"):
+        return False
+    return not _ENGLISH_WORDS.isdisjoint(re.findall(r"[a-z]+", question.lower()))
 
 
 def messages_for(code: str | None) -> Language:

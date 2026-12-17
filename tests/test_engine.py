@@ -93,7 +93,7 @@ def test_una_pregunta_enorme_y_con_simbolos_llega_integra():
 @pytest.mark.parametrize(
     "options, env, expected",
     [
-        ({}, None, [0, 1, 2]),
+        ({}, None, [0, 1, 2, 3, 4, 5]),
         ({}, "4", [0, 1, 2, 3]),
         ({"top_k": 4}, None, [0, 1, 2, 3]),
         ({"top_k": 5}, "2", [0, 1, 2, 3, 4]),
@@ -215,7 +215,7 @@ def test_las_fuentes_son_rutas_relativas_con_pagina_sin_duplicados_y_por_similit
 def test_las_fuentes_incluyen_todos_los_chunks_entregados_y_solo_esos():
     result = conversation(FakeLLM()).ask("¿Qué hay?")
 
-    assert result["fuentes"] == ["archivo0.txt", "archivo1.txt", "archivo2.txt"]
+    assert result["fuentes"] == [f"archivo{number}.txt" for number in range(6)]
 
 
 def test_un_archivo_fuera_de_la_carpeta_de_datos_muestra_solo_su_nombre():
@@ -400,3 +400,19 @@ def test_del_historial_recibido_solo_usa_los_ultimos_5_turnos():
     conversation(llm, history=turns).ask("¿y qué más?")
 
     assert "pregunta 0" not in llm.prompt(0) and "pregunta 1" in llm.prompt(0)
+
+
+def test_los_chunks_de_un_archivo_llegan_al_llm_en_orden_de_lectura():
+    # Por similitud llega antes la página 13; una frase partida necesita la 12 delante.
+    chunks = [
+        chunk("Página trece.", "libro.pdf", page="13"),
+        chunk("Otro archivo.", "otro.txt"),
+        chunk("Página doce.", "libro.pdf", page="12"),
+    ]
+    llm = FakeLLM("Uno.")
+
+    result = conversation(llm, *chunks, top_k=3).ask("¿Qué hay?")
+
+    texts = ["Página doce.", "Página trece.", "Otro archivo."]
+    assert sorted(texts, key=llm.prompt().index) == texts
+    assert result["fuentes"] == ["libro.pdf (p. 13)", "otro.txt", "libro.pdf (p. 12)"]

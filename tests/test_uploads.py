@@ -393,3 +393,25 @@ def test_dos_subidas_a_la_vez_no_se_pisan(entorno, contents, statuses):
 
     assert sorted((r.status for r in results), key=lambda s: s.name) == statuses
     assert len(entorno.vectores()) == len(entorno.archivos()) == statuses.count(Status.INDEXED)
+
+
+@pytest.mark.parametrize(
+    "max_path, status", [(1, Status.INVALID_NAME), (100_000, Status.FAILED)]
+)
+def test_un_destino_demasiado_largo_para_el_sistema_no_es_un_fallo_pasajero(
+    entorno, monkeypatch, max_path, status
+):
+    path = entorno.archivo("a.txt")
+    real_open = uploads_module.Path.open
+
+    def open_que_falla(self, mode="r", *args, **kwargs):
+        if mode == "xb":
+            raise FileNotFoundError("ruta demasiado larga")
+        return real_open(self, mode, *args, **kwargs)
+
+    monkeypatch.setattr(uploads_module, "_MAX_PATH_LENGTH", max_path)
+    monkeypatch.setattr(uploads_module.Path, "open", open_que_falla)
+
+    [result] = entorno.subir(path)
+
+    assert result.status is status

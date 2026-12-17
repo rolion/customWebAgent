@@ -99,14 +99,22 @@ class Uploader:
             return UploadResult(name, Status.INVALID_NAME)
 
         status = Status.FAILED
-        # "x": nunca sobrescribe un archivo existente.
-        with open(source, "rb") as original, target.open("xb") as copy:
+        # El origen primero: si no se puede leer, no queda una copia vacía.
+        with open(source, "rb") as original:
             try:
-                shutil.copyfileobj(original, copy)
-            except BaseException:
-                copy.close()
-                _delete(target)
-                raise
+                # "x": nunca sobrescribe un archivo existente.
+                copy = target.open("xb")
+            except OSError:
+                if len(str(target)) < _MAX_PATH_LENGTH:
+                    raise
+                return UploadResult(name, Status.INVALID_NAME)
+            with copy:
+                try:
+                    shutil.copyfileobj(original, copy)
+                except BaseException:
+                    copy.close()
+                    _delete(target)
+                    raise
         try:
             status = self._index(target)
         finally:

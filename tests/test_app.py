@@ -9,9 +9,10 @@ from gradio_client import Client
 import app
 from src.webagent import config
 from src.webagent.config import ConfigError
-from src.webagent.index import SyncResult
+from src.webagent.index import SyncResult, add_file
 from src.webagent.index import sync_index as app_sync
 from src.webagent.ui import build_ui
+from tests.document_factory import write_pdf
 from tests.engine_factory import FakeLLM, chunk, index_of
 from tests.index_factory import CHUNKING, FakeEmbedding, run_python, text_about, write
 
@@ -35,7 +36,7 @@ def interfaces(monkeypatch):
     """Sustituye build_ui para que main() no levante un servidor."""
     creadas = []
 
-    def build_ui_de_prueba(ask):
+    def build_ui_de_prueba(ask, subir, limite_mb):
         creadas.append((ask, InterfazDePrueba()))
         return creadas[-1][1]
 
@@ -54,6 +55,7 @@ def sin_efectos_reales(monkeypatch, interfaces):
     monkeypatch.setattr(app, "sync_index", not_replaced)
     monkeypatch.setattr(app, "create_llm", lambda: FakeLLM())
     monkeypatch.delenv("TOP_K", raising=False)
+    monkeypatch.delenv("MAX_UPLOAD_MB", raising=False)
 
 
 def failing_with(error):
@@ -227,6 +229,7 @@ def test_main_lanza_una_vez_la_interfaz_solo_en_local(monkeypatch, interfaces):
     assert callable(motor)
     assert opciones["server_name"] == "127.0.0.1"
     assert opciones["share"] is False
+    assert "overflow-wrap: anywhere" in opciones["css"]
 
 
 def test_la_app_real_ignora_las_variables_que_la_abririan(monkeypatch):
@@ -266,3 +269,36 @@ def test_un_top_k_invalido_no_abre_el_chat(monkeypatch, capsys, interfaces):
 
     assert "TOP_K" in exit_message(capsys)
     assert interfaces == []
+
+
+@pytest.mark.parametrize("raw", ["0", "abc"])
+def test_un_limite_de_subida_invalido_no_indexa_ni_abre_el_chat(
+    monkeypatch, capsys, interfaces, raw
+):
+    monkeypatch.setenv("MAX_UPLOAD_MB", raw)
+
+    assert "MAX_UPLOAD_MB" in exit_message(capsys)
+    assert interfaces == []
+
+
+def test_lo_subido_se_puede_preguntar_sin_reiniciar(tmp_path, monkeypatch):
+    data_dir, index_dir, model = tmp_path / "data", tmp_path / "chroma_db", FakeEmbedding()
+    data_dir.mkdir()
+    monkeypatch.setattr(app, "DEFAULT_DATA_DIR", data_dir)
+    monkeypatch.setattr(app, "DEFAULT_INDEX_DIR", index_dir)
+    monkeypatch.setattr(app, "sync_index", partial(app_sync, data_dir, index_dir, model, CHUNKING))
+    monkeypatch.setattr(app, "add_file", partial(add_file, embed_model=model, chunking=CHUNKING))
+    monkeypatch.setattr(app, "create_llm", lambda: FakeLLM("Cuesta 14."))
+    creadas = []
+    monkeypatch.setattr(
+        app, "build_ui", lambda *args: creadas.append(args) or InterfazDePrueba()
+    )
+    app.main()
+    [(motor, subir, limite_mb)] = creadas
+    pdf = write_pdf(tmp_path / "carta.pdf", ["Portada.", "El capuchino cuesta 14."])
+
+    [resultado] = subir([str(pdf)])
+    respuesta = motor("¿Cuánto cuesta el capuchino?", [])
+
+    assert (resultado.stored_as, limite_mb) == ("carta.pdf", 10)
+    assert "carta.pdf (p. 2)" in respuesta["fuentes"]

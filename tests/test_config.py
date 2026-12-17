@@ -8,6 +8,7 @@ from src.webagent.config import (
     load_chunking_config,
     load_config,
     load_query_config,
+    load_upload_config,
 )
 
 
@@ -167,3 +168,32 @@ def test_un_top_k_invalido_en_el_entorno_lanza_config_error(entorno_sin_top_k, m
 def test_un_parametro_top_k_invalido_lanza_config_error(entorno_sin_top_k, top_k):
     with pytest.raises(ConfigError, match="top_k"):
         load_query_config(top_k=top_k)
+
+
+@pytest.fixture
+def entorno_sin_limite(monkeypatch):
+    # Sin esto se leería el .env de quien ejecuta las pruebas.
+    monkeypatch.setattr(config_module, "load_dotenv", lambda: None)
+    monkeypatch.delenv("MAX_UPLOAD_MB", raising=False)
+
+
+@pytest.mark.parametrize(
+    "raw, expected", [(None, 10), ("", 10), ("1", 1), (" 25 ", 25), ("100000", 100000)]
+)
+def test_el_limite_de_subida_sale_del_entorno_y_por_defecto_es_10(
+    entorno_sin_limite, monkeypatch, raw, expected
+):
+    if raw is not None:
+        monkeypatch.setenv("MAX_UPLOAD_MB", raw)
+
+    config = load_upload_config()
+
+    assert (config.max_mb, config.max_bytes) == (expected, expected * 1_048_576)
+
+
+@pytest.mark.parametrize("raw", ["0", "-1", "abc", "1.5", "10MB"])
+def test_un_limite_de_subida_invalido_lanza_config_error(entorno_sin_limite, monkeypatch, raw):
+    monkeypatch.setenv("MAX_UPLOAD_MB", raw)
+
+    with pytest.raises(ConfigError, match="MAX_UPLOAD_MB"):
+        load_upload_config()

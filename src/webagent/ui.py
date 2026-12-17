@@ -1,4 +1,6 @@
-"""Interfaz de chat. Depende solo del contrato `ask(pregunta, turnos) -> {respuesta, fuentes}`.
+"""Interfaz de chat y subida de documentos.
+
+El chat depende solo del contrato `ask(pregunta, turnos) -> {respuesta, fuentes}`.
 
 `turnos` son las preguntas y respuestas que se ven en pantalla: el motor no guarda otra memoria.
 """
@@ -9,6 +11,9 @@ from collections.abc import Callable
 
 import gradio as gr
 
+from src.webagent.config import DEFAULT_MAX_UPLOAD_MB
+from src.webagent.uploads import Status, UploadResult
+
 logger = logging.getLogger(__name__)
 
 LIMITE_CARACTERES = 2000
@@ -17,9 +22,23 @@ MENSAJE_PREGUNTA_LARGA = f"La pregunta supera los {LIMITE_CARACTERES} caracteres
 MENSAJE_ERROR = "No pude responder tu pregunta. Inténtalo de nuevo en unos momentos."
 
 TEXTO_DE_AYUDA = "Escribe tu pregunta…"
+_CLASE_RESULTADOS = "resultados-de-subida"
+# Un nombre largo sin espacios no cabe en el panel si no se puede partir.
+ESTILOS = f".{_CLASE_RESULTADOS}, .{_CLASE_RESULTADOS} * {{ overflow-wrap: anywhere; }}"
 
 Turnos = list[tuple[str, str]]
 Motor = Callable[[str, Turnos], dict]
+Subida = Callable[[list[str]], list[UploadResult]]
+
+MENSAJE_ERROR_DE_SUBIDA = "No pude subir los archivos. Inténtalo de nuevo en unos momentos."
+_RECHAZOS = {
+    Status.INVALID_NAME: "el nombre del archivo no es válido.",
+    Status.UNSUPPORTED: "formato no soportado. Usa PDF, TXT, DOCX o CSV.",
+    Status.TOO_LARGE: "supera el límite de {limite_mb} MB.",
+    Status.DUPLICATE: "ya está en tus documentos como {existente}.",
+    Status.NO_TEXT: "no se pudo leer texto del archivo.",
+    Status.FAILED: "no se pudo indexar. Inténtalo de nuevo en unos momentos.",
+}
 
 
 def responder(pregunta: str | None, ask: Motor, turnos: Turnos = ()) -> str | list[str]:
@@ -86,7 +105,7 @@ def _leer_resultado(resultado: object) -> tuple[str, list[str]]:
 
 
 def _formatear_fuentes(fuentes: list[str]) -> str:
-    nombres = (" ".join(fuente.splitlines()).strip() for fuente in fuentes)
+    nombres = (_en_una_linea(fuente) for fuente in fuentes)
     unicas = dict.fromkeys(nombre for nombre in nombres if nombre)
     if not unicas:
         return "Sin fuentes"
@@ -101,7 +120,39 @@ def _literal(texto: str) -> str:
     return f"{delimitador}{margen}{texto}{margen}{delimitador}"
 
 
-def build_ui(ask: Motor) -> gr.ChatInterface:
+def subir_archivos(rutas: list[str] | None, subir: Subida, limite_mb: int) -> tuple[None, str]:
+    """Devuelve el componente vacío, para poder repetir archivo, y una línea por resultado."""
+    if not rutas:
+        return None, ""
+    try:
+        resultados = subir(rutas)
+    except Exception as error:
+        logger.error("La subida falló (%s)", type(error).__name__)
+        return None, MENSAJE_ERROR_DE_SUBIDA
+    return None, "\n".join(f"- {_linea(resultado, limite_mb)}" for resultado in resultados)
+
+
+def _linea(resultado: UploadResult, limite_mb: int) -> str:
+    nombre = _literal(_en_una_linea(resultado.name))
+    if resultado.status is Status.INDEXED:
+        if resultado.stored_as == resultado.name:
+            return f"✅ {nombre}: indexado."
+        return (
+            f"✅ {nombre}: indexado como {_literal(resultado.stored_as)}, "
+            "porque ya había otro archivo con ese nombre."
+        )
+    existente = _literal(_en_una_linea(resultado.duplicate_of or ""))
+    motivo = _RECHAZOS[resultado.status].format(limite_mb=limite_mb, existente=existente)
+    return f"❌ {nombre}: {motivo}"
+
+
+def _en_una_linea(texto: str) -> str:
+    return " ".join(texto.splitlines()).strip()
+
+
+def build_ui(
+    ask: Motor, subir: Subida | None = None, limite_mb: int = DEFAULT_MAX_UPLOAD_MB
+) -> gr.ChatInterface:
     interfaz = gr.ChatInterface(
         fn=lambda pregunta, historial: responder(pregunta, ask, turnos_visibles(historial)),
         title="Custom Web Agent",
@@ -124,7 +175,23 @@ def build_ui(ask: Motor) -> gr.ChatInterface:
         analytics_enabled=False,
     )
     _reponer_texto_de_ayuda(interfaz)
+    if subir:
+        _anadir_panel_de_subida(interfaz, subir, limite_mb)
     return interfaz
+
+
+def _anadir_panel_de_subida(interfaz: gr.ChatInterface, subir: Subida, limite_mb: int) -> None:
+    with interfaz, gr.Sidebar(label="Documentos"):
+        gr.Markdown(f"### Documentos\nPDF, TXT, DOCX o CSV, hasta {limite_mb} MB cada uno.")
+        archivos = gr.File(label="Subir documentos", file_count="multiple", height=180)
+        resultados = gr.Markdown(elem_classes=_CLASE_RESULTADOS)
+        archivos.upload(
+            lambda rutas: subir_archivos(rutas, subir, limite_mb),
+            inputs=archivos,
+            outputs=[archivos, resultados],
+            show_progress_on=resultados,
+            api_visibility="private",
+        )
 
 
 def _reponer_texto_de_ayuda(interfaz: gr.ChatInterface) -> None:

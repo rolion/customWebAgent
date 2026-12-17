@@ -1,11 +1,19 @@
 import sys
+from functools import partial
 
 import gradio as gr
 
-from src.webagent.config import ConfigError, load_config, load_query_config
+from src.webagent.config import (
+    ConfigError,
+    load_config,
+    load_query_config,
+    load_upload_config,
+)
+from src.webagent.documents import DEFAULT_DATA_DIR
 from src.webagent.engine import Conversation, create_llm
-from src.webagent.index import DEFAULT_INDEX_DIR, sync_index
-from src.webagent.ui import build_ui
+from src.webagent.index import DEFAULT_INDEX_DIR, add_file, sync_index
+from src.webagent.ui import ESTILOS, build_ui
+from src.webagent.uploads import Uploader
 
 
 def main() -> None:
@@ -13,6 +21,7 @@ def main() -> None:
         load_config()
         # Antes de indexar, que gasta crédito: un TOP_K inválido fallaría en cada pregunta.
         load_query_config()
+        upload_config = load_upload_config()
         result = sync_index()
     except ConfigError as error:
         _exit_with(str(error))
@@ -32,7 +41,8 @@ def main() -> None:
     )
 
     motor = _crear_motor(result.index, create_llm())
-    build_ui(motor).launch(server_name="127.0.0.1", share=False, theme=gr.themes.Soft())
+    interfaz = build_ui(motor, _crear_subida(upload_config.max_bytes), upload_config.max_mb)
+    interfaz.launch(server_name="127.0.0.1", share=False, theme=gr.themes.Soft(), css=ESTILOS)
 
 
 def _crear_motor(index, llm):
@@ -41,6 +51,11 @@ def _crear_motor(index, llm):
         return Conversation(index, llm=llm, history=turnos).ask(pregunta)
 
     return ask
+
+
+def _crear_subida(max_bytes: int):
+    indexar = partial(add_file, data_dir=DEFAULT_DATA_DIR, index_dir=DEFAULT_INDEX_DIR)
+    return Uploader(DEFAULT_DATA_DIR, max_bytes, indexar).upload
 
 
 def _exit_with(message: str) -> None:

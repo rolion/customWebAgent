@@ -47,7 +47,9 @@ Los links de Trello requieren el conector de Trello.
 
 ## Documentos
 
-Los documentos del agente van en `data/` (se admiten subcarpetas). El repositorio incluye un ejemplo inventado de cada formato. Git ignora todo lo demás que pongas en `data/`, para que tus documentos no se suban al repositorio.
+Los documentos del agente van en `data/` (se admiten subcarpetas). El repositorio incluye un ejemplo inventado de cada formato y el libro que usa la evaluación. Git ignora todo lo demás que pongas en `data/`, para que tus documentos no se suban al repositorio.
+
+`data/computer-history.pdf` es el capítulo 1, *Technology in Everyday Life and Business*, de OpenStax, publicado por LibreTexts con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se incluye sin cambios. Al estar en `data/`, la app también lo indexa al arrancar; bórralo de tu copia si no lo quieres.
 
 - Formatos: PDF, TXT, DOCX y CSV.
 - TXT y CSV deben estar en UTF-8.

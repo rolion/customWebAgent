@@ -228,6 +228,11 @@ data/*
 !data/ejemplo.docx
 !data/ejemplo.pdf
 !data/ejemplo.txt
+# Libro de la evaluación (CC BY 4.0, ver README).
+!data/computer-history.pdf
+
+# Informe de la evaluación.
+eval_report.json
 
 # Índice vectorial local: contiene texto de los documentos.
 chroma_db/

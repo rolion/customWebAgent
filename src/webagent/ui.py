@@ -12,7 +12,14 @@ from collections.abc import Callable
 import gradio as gr
 
 from src.webagent.config import DEFAULT_MAX_UPLOAD_MB
-from src.webagent.language import SPANISH, add_marker, chosen_language, messages_for
+from src.webagent.interface_texts import SPANISH_TEXTS, texts_for
+from src.webagent.language import (
+    SPANISH,
+    add_marker,
+    add_translation_trigger,
+    chosen_language,
+    messages_for,
+)
 from src.webagent.uploads import Status, UploadResult
 
 logger = logging.getLogger(__name__)
@@ -23,7 +30,7 @@ MENSAJE_PREGUNTA_VACIA = SPANISH.empty_question
 MENSAJE_PREGUNTA_LARGA = SPANISH.long_question.format(limit=LIMITE_CARACTERES)
 MENSAJE_ERROR = SPANISH.error
 
-TEXTO_DE_AYUDA = "Escribe tu pregunta…"
+TEXTO_DE_AYUDA = SPANISH_TEXTS.question_placeholder
 _CLASE_RESULTADOS = "resultados-de-subida"
 # Un nombre largo sin espacios no cabe en el panel si no se puede partir.
 ESTILOS = f".{_CLASE_RESULTADOS}, .{_CLASE_RESULTADOS} * {{ overflow-wrap: anywhere; }}"
@@ -33,14 +40,15 @@ Turnos = list[tuple[str, str]]
 Motor = Callable[..., dict]
 Subida = Callable[[list[str]], list[UploadResult]]
 
-MENSAJE_ERROR_DE_SUBIDA = "No pude subir los archivos. Inténtalo de nuevo en unos momentos."
+MENSAJE_ERROR_DE_SUBIDA = SPANISH_TEXTS.upload_error
+# Cada motivo es un campo de `InterfaceTexts`.
 _RECHAZOS = {
-    Status.INVALID_NAME: "el nombre del archivo no es válido.",
-    Status.UNSUPPORTED: "formato no soportado. Usa PDF, TXT, DOCX o CSV.",
-    Status.TOO_LARGE: "supera el límite de {limite_mb} MB.",
-    Status.DUPLICATE: "ya está en tus documentos como {existente}.",
-    Status.NO_TEXT: "no se pudo leer texto del archivo.",
-    Status.FAILED: "no se pudo indexar. Inténtalo de nuevo en unos momentos.",
+    Status.INVALID_NAME: "invalid_name",
+    Status.UNSUPPORTED: "unsupported",
+    Status.TOO_LARGE: "too_large",
+    Status.DUPLICATE: "duplicate",
+    Status.NO_TEXT: "no_text",
+    Status.FAILED: "failed",
 }
 
 
@@ -127,7 +135,9 @@ def _literal(texto: str) -> str:
     return f"{delimitador}{margen}{texto}{margen}{delimitador}"
 
 
-def subir_archivos(rutas: list[str] | None, subir: Subida, limite_mb: int) -> tuple[None, str]:
+def subir_archivos(
+    rutas: list[str] | None, subir: Subida, limite_mb: int, idioma: str | None = None
+) -> tuple[None, str]:
     """Devuelve el componente vacío, para poder repetir archivo, y una línea por resultado."""
     if not rutas:
         return None, ""
@@ -135,22 +145,22 @@ def subir_archivos(rutas: list[str] | None, subir: Subida, limite_mb: int) -> tu
         resultados = subir(rutas)
     except Exception as error:
         logger.error("La subida falló (%s)", type(error).__name__)
-        return None, MENSAJE_ERROR_DE_SUBIDA
-    return None, "\n".join(f"- {_linea(resultado, limite_mb)}" for resultado in resultados)
+        return None, texts_for(idioma).upload_error
+    lineas = (_linea(resultado, limite_mb, idioma) for resultado in resultados)
+    return None, "\n".join(f"- {linea}" for linea in lineas)
 
 
-def _linea(resultado: UploadResult, limite_mb: int) -> str:
+def _linea(resultado: UploadResult, limite_mb: int, idioma: str | None) -> str:
+    textos = texts_for(idioma)
     nombre = _literal(_en_una_linea(resultado.name))
     if resultado.status is Status.INDEXED:
         if resultado.stored_as == resultado.name:
-            return f"✅ {nombre}: indexado."
-        return (
-            f"✅ {nombre}: indexado como {_literal(resultado.stored_as)}, "
-            "porque ya había otro archivo con ese nombre."
-        )
+            return f"✅ {nombre}: {textos.indexed}"
+        guardado = textos.indexed_as.format(stored_as=_literal(resultado.stored_as))
+        return f"✅ {nombre}: {guardado}"
     existente = _literal(_en_una_linea(resultado.duplicate_of or ""))
-    motivo = _RECHAZOS[resultado.status].format(limite_mb=limite_mb, existente=existente)
-    return f"❌ {nombre}: {motivo}"
+    motivo = getattr(textos, _RECHAZOS[resultado.status])
+    return f"❌ {nombre}: {motivo.format(limit_mb=limite_mb, existing=existente)}"
 
 
 def _en_una_linea(texto: str) -> str:
@@ -168,13 +178,13 @@ def build_ui(
         title="Custom Web Agent",
         chatbot=gr.Chatbot(
             show_label=False,
-            placeholder="Haz una pregunta sobre tus documentos.",
+            placeholder=SPANISH_TEXTS.chat_placeholder,
             buttons=["copy"],
             feedback_options=None,
             scale=1,
         ),
         textbox=gr.Textbox(
-            label="Pregunta",
+            label=SPANISH_TEXTS.question_label,
             show_label=False,
             placeholder=TEXTO_DE_AYUDA,
             submit_btn=True,
@@ -185,35 +195,72 @@ def build_ui(
         analytics_enabled=False,
     )
     _reponer_texto_de_ayuda(interfaz)
-    if subir:
-        _anadir_panel_de_subida(interfaz, subir, limite_mb)
+    panel = _anadir_panel_de_subida(interfaz, subir, limite_mb) if subir else []
+    _traducir_al_elegir_idioma(interfaz, panel, limite_mb)
     with interfaz:
         add_marker()
     return interfaz
 
 
-def _anadir_panel_de_subida(interfaz: gr.ChatInterface, subir: Subida, limite_mb: int) -> None:
-    with interfaz, gr.Sidebar(label="Documentos"):
-        gr.Markdown(f"### Documentos\nPDF, TXT, DOCX o CSV, hasta {limite_mb} MB cada uno.")
-        archivos = gr.File(label="Subir documentos", file_count="multiple", height=180)
+def _anadir_panel_de_subida(
+    interfaz: gr.ChatInterface, subir: Subida, limite_mb: int
+) -> list[gr.components.Component | gr.Sidebar]:
+    """Devuelve los componentes con textos que traducir: el panel, su ayuda y la subida."""
+    with interfaz, gr.Sidebar(label=SPANISH_TEXTS.documents) as panel:
+        ayuda = gr.Markdown(_ayuda_del_panel(None, limite_mb))
+        archivos = gr.File(label=SPANISH_TEXTS.upload_label, file_count="multiple", height=180)
         resultados = gr.Markdown(elem_classes=_CLASE_RESULTADOS)
+
+        def al_subir(rutas: list[str] | None, request: gr.Request = None):
+            return subir_archivos(rutas, subir, limite_mb, chosen_language(request))
+
         archivos.upload(
-            lambda rutas: subir_archivos(rutas, subir, limite_mb),
+            al_subir,
             inputs=archivos,
             outputs=[archivos, resultados],
             show_progress_on=resultados,
             api_visibility="private",
         )
+    return [panel, ayuda, archivos]
+
+
+def _ayuda_del_panel(idioma: str | None, limite_mb: int) -> str:
+    textos = texts_for(idioma)
+    return f"### {textos.documents}\n{textos.documents_help.format(limit_mb=limite_mb)}"
+
+
+def _traducir_al_elegir_idioma(interfaz: gr.ChatInterface, panel: list, limite_mb: int) -> None:
+    """Los textos fijos ya están pintados: se cambian cuando la persona elige idioma."""
+
+    def traducir(request: gr.Request = None) -> list[dict]:
+        idioma = chosen_language(request)
+        textos = texts_for(idioma)
+        cambios = [
+            gr.update(placeholder=textos.chat_placeholder),
+            gr.update(label=textos.question_label, placeholder=textos.question_placeholder),
+        ]
+        if panel:
+            cambios += [
+                gr.update(label=textos.documents),
+                gr.update(value=_ayuda_del_panel(idioma, limite_mb)),
+                gr.update(label=textos.upload_label),
+            ]
+        return cambios
+
+    with interfaz:
+        add_translation_trigger(traducir, [interfaz.chatbot, interfaz.textbox, *panel])
 
 
 def _reponer_texto_de_ayuda(interfaz: gr.ChatInterface) -> None:
     """ChatInterface vacía el texto de ayuda al enviar y no lo repone."""
+
+    def reponer(request: gr.Request = None) -> dict:
+        textos = texts_for(chosen_language(request))
+        return gr.update(placeholder=textos.question_placeholder)
+
     with interfaz:
         interfaz.chatbot.change(
-            lambda: gr.update(placeholder=TEXTO_DE_AYUDA),
-            outputs=interfaz.textbox,
-            queue=False,
-            api_visibility="private",
+            reponer, outputs=interfaz.textbox, queue=False, api_visibility="private"
         )
 
 

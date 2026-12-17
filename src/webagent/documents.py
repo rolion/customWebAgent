@@ -47,12 +47,12 @@ def load_documents(data_dir: Path | str = DEFAULT_DATA_DIR) -> list[Document]:
         return []
 
     documents = []
-    for path in _visible_files(data_dir):
-        documents.extend(_load_file(path))
+    for path in visible_files(data_dir):
+        documents.extend(load_file(path))
     return documents
 
 
-def _visible_files(data_dir: Path) -> list[Path]:
+def visible_files(data_dir: Path) -> list[Path]:
     # Solo cuenta la ruta relativa: la carpeta puede vivir dentro de una oculta.
     relative_paths = (path.relative_to(data_dir) for path in data_dir.rglob("*"))
     visible = sorted(
@@ -66,7 +66,7 @@ def _visible_files(data_dir: Path) -> list[Path]:
     return [data_dir / relative for relative in visible if (data_dir / relative).is_file()]
 
 
-def _load_file(path: Path) -> list[Document]:
+def load_file(path: Path) -> list[Document]:
     """Lee un archivo; si no aporta texto, avisa del motivo y devuelve una lista vacía."""
     if path.suffix.lower() not in SUPPORTED_EXTENSIONS:
         logger.warning("Se omite %s: formato no soportado", path)

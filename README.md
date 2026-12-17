@@ -114,10 +114,22 @@ Antes de usar tu API key, configura un límite de gasto (hard limit) en el panel
 
 Antes de abrirlo actualiza el índice (ver arriba) y responde con el motor de preguntas. **Cada pregunta gasta crédito** (una llamada más si es una repregunta).
 
+- El panel "Documentos" permite subir archivos (ver abajo).
 - El motor recuerda lo que se ve en el chat (hasta 5 turnos): limpiar, deshacer o reintentar también lo borra de su memoria. Cada pestaña tiene su conversación.
 - Si el motor falla, el chat muestra un aviso y la consola solo el tipo de error.
 
-### Idioma
+## Subir documentos
+
+En el panel "Documentos" del chat se suben uno o varios archivos PDF, TXT, DOCX o CSV. Cada uno se guarda en `data/`, se indexa y se puede preguntar sobre él sin reiniciar. **Subir un archivo gasta crédito** (solo sus embeddings).
+
+- Límite por archivo: 10 MB, que se cambia con `MAX_UPLOAD_MB` en `.env`.
+- Se rechazan los formatos no soportados, los archivos sin texto y los nombres no válidos.
+- Un contenido idéntico a un documento existente se rechaza, aunque tenga otro nombre.
+- Si el nombre ya existe con otro contenido, se guardan ambos: `informe (2).pdf`.
+- Gradio puede quitar símbolos de un nombre o recortarlo si es muy largo; el aviso muestra con qué nombre quedó.
+- Para quitar un documento, bórralo de `data/` y reinicia la app.
+
+## Idioma
 
 El idioma se elige en la propia web: **Configuración** (al pie de la página) → **Idioma**. No hay variable en `.env`.
 
@@ -125,5 +137,4 @@ El idioma se elige en la propia web: **Configuración** (al pie de la página) �
 - Sin elegirlo no cambia nada: la IA responde en el idioma de la pregunta y los mensajes fijos salen en español, aunque Gradio muestre sus botones en el idioma del navegador.
 - La elección dura lo que la pestaña: al recargar la página, Gradio vuelve al idioma del navegador. Las respuestas anteriores no se traducen.
 - Si quieres el idioma en el que ya se ve la web (el del navegador), elige otro y vuelve a él: seleccionar el que ya está marcado no cuenta como elección.
-- Los textos propios de la app (título y textos de ayuda del chat) siguen en español.
-
+- Los textos propios de la app (título y textos de ayuda del chat) y los del panel de subida de documentos siguen en español.

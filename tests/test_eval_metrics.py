@@ -23,8 +23,9 @@ class _Metric:
     [
         ([False], (0.9, 0.001, "porque sí")),
         ([True, False], (0.9, 0.001, "porque sí")),
-        ([True, True], (None, 0.0, None)),
+        ([True, True, True, False], (0.9, 0.001, "porque sí")),
+        ([True, True, True, True], (None, 0.0, None)),
     ],
 )
-def test_reintenta_una_vez(failures, expected):
+def test_reintenta_hasta_cuatro_veces(failures, expected):
     assert measure_with_retry("m", lambda: _Metric(failures), case=None) == expected

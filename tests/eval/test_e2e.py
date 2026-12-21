@@ -4,6 +4,7 @@ import pytest
 from llama_index.core.schema import MetadataMode
 
 from app import _crear_motor
+from src.webagent.engine import in_reading_order
 from tests.eval.browser import ask_in_ui, serve
 from tests.eval.checks import (
     METRIC_THRESHOLD,
@@ -48,9 +49,8 @@ def test_pregunta_en_la_ui(ui, book_index, page, golden_set, report, question_id
     assert citation_hit(question.source, fuentes), f"Cita inesperada: {fuentes}"
 
     retriever = book_index[0].as_retriever(similarity_top_k=load_query_config().top_k)
-    context = [
-        node.node.get_content(MetadataMode.NONE) for node in retriever.retrieve(question.input)
-    ]
+    nodes = in_reading_order(retriever.retrieve(question.input))
+    context = [node.node.get_content(MetadataMode.NONE) for node in nodes]
     results = measure(question.input, respuesta, question.expected_output, context)
     for metric, (score, cost, reason) in results.items():
         report.add_metric(question_id, metric, score, section="e2e", reason=reason)

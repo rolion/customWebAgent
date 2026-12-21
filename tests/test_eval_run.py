@@ -6,10 +6,11 @@ from types import SimpleNamespace
 import pytest
 from llama_index.core import MockEmbedding
 
-from tests.eval.costs import Usage
+from tests.eval.costs import MeteredLLM, Usage
 from tests.eval.golden import load_golden_set
 from tests.eval.run import (
     Answer,
+    answer_question,
     BOOK_PATH,
     E2E_IDS,
     METRIC_NAMES,
@@ -130,3 +131,21 @@ def test_el_informe_guarda_la_explicacion_del_juez(tmp_path):
     entry = json.loads(path.read_text(encoding="utf-8"))["questions"][question.id]
     assert entry["metrics"] == {"faithfulness": 0.5}
     assert entry["reasons"] == {"faithfulness": "inventa un dato"}
+
+
+def test_el_juez_recibe_los_fragmentos_en_orden_de_lectura(book):
+    index, data_dir = book
+    nodes = sorted(
+        index.as_retriever(similarity_top_k=8).retrieve("x"),
+        key=lambda node: int(node.node.metadata["page_label"]),
+        reverse=True,
+    )
+    retriever = SimpleNamespace(retrieve=lambda query: nodes)
+    reversed_index = SimpleNamespace(as_retriever=lambda **options: retriever)
+
+    answer = answer_question(
+        load_golden_set()[0], reversed_index, MeteredLLM(_LLM()), data_dir, top_k=8
+    )
+
+    pages = [int(chunk.page) for chunk in answer.chunks]
+    assert pages == sorted(pages) and len(pages) == 8

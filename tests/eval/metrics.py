@@ -4,11 +4,11 @@ import logging
 
 from tests.eval.checks import METRIC_THRESHOLD
 
-JUDGE_MODEL = "gpt-4o-mini"
+JUDGE_MODEL = "gpt-4.1"
 # Sin límite, el juez puede enumerar "verdades" del contexto hasta agotar el tiempo de espera.
 _TRUTHS_LIMIT = 30
-# El juez a veces agota el tiempo de espera sin motivo aparente.
-_ATTEMPTS = 2
+# El juez a veces agota el tiempo o corta su respuesta (LengthFinishReasonError) sin motivo aparente.
+_ATTEMPTS = 4
 logger = logging.getLogger(__name__)
 
 

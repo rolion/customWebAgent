@@ -52,7 +52,7 @@ Los links de Trello requieren el conector de Trello.
 ```
 pip install -r requirements.txt -r requirements-eval.txt
 playwright install chromium
-pytest -m eval          # gasta crédito (agente y juez de DeepEval, unos US$ 0,02) y tarda entre 5 y 10 minutos
+pytest -m eval          # gasta crédito (agente gpt-4o-mini y juez de DeepEval gpt-4.1, unos US$ 0,35) y puede tardar unos 20 minutos
 ```
 
 Usa un índice temporal con solo el libro (no toca `chroma_db/`) y comprueba:

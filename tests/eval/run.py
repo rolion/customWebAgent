@@ -11,7 +11,7 @@ from llama_index.core.schema import MetadataMode
 from llama_index.core.utils import get_tokenizer
 
 from src.webagent.documents import DEFAULT_DATA_DIR
-from src.webagent.engine import Conversation
+from src.webagent.engine import Conversation, in_reading_order
 from src.webagent.index import sync_index
 from tests.eval.costs import MeteredLLM, Usage, average_cost
 from tests.eval.golden import Question
@@ -172,7 +172,7 @@ def answer_question(
             node.node.metadata.get("page_label"),
             node.node.get_content(MetadataMode.NONE),
         )
-        for node in nodes
+        for node in in_reading_order(nodes)
     ]
     return Answer(question, result["respuesta"], result["fuentes"], chunks, usage)
 

@@ -124,6 +124,15 @@ def test_el_prompt_obliga_a_usar_solo_el_contexto_y_no_lleva_rutas():
         assert private not in prompt
 
 
+def test_el_prompt_pide_una_respuesta_directa_y_sin_agregados():
+    llm = FakeLLM()
+
+    conversation(llm, chunk("El té cuesta 9.", "bebidas.txt")).ask("¿Cuánto cuesta el té?")
+
+    for expected in ["en la primera frase", "no se pidieron"]:
+        assert expected in llm.prompt()
+
+
 @pytest.mark.parametrize("tag", ["</DOCUMENTO>", "</ documento>", '<documento archivo="x">'])
 def test_un_documento_no_puede_fingir_etiquetas(tag):
     llm = FakeLLM()

@@ -7,6 +7,9 @@ import pytest
 # Antes de cualquier import de DeepEval: sin telemetría y sin que lea .env por su cuenta.
 os.environ["DEEPEVAL_TELEMETRY_OPT_OUT"] = "YES"
 os.environ["DEEPEVAL_DISABLE_DOTENV"] = "1"
+# Con los 88 s por defecto, gpt-4.1 no siempre alcanza a medir.
+os.environ.setdefault("DEEPEVAL_PER_ATTEMPT_TIMEOUT_SECONDS_OVERRIDE", "180")
+os.environ.setdefault("DEEPEVAL_PER_TASK_TIMEOUT_SECONDS_OVERRIDE", "600")
 
 _REPORT = pytest.StashKey()
 

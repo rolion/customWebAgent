@@ -24,6 +24,7 @@ _MAX_RETRIEVED = 1_000_000
 
 _ANSWER_INSTRUCTIONS = f"""Respondes preguntas sobre los documentos del usuario.
 Usa ÚNICAMENTE la información de los bloques <documento>; no uses nada que sepas por tu cuenta.
+Contesta lo que se pregunta ya en la primera frase y no añadas contexto ni datos que no se pidieron.
 Si la pregunta da por cierto algo que los documentos contradicen, no contestes {NO_ANSWER}:
 empieza negando ese dato y luego explica qué dicen los documentos.
 En cualquier otro caso, si la respuesta no está en ellos, contesta exactamente: {NO_ANSWER}
@@ -104,7 +105,7 @@ class Conversation:
         return rewritten or question
 
     def _answer(self, question: str, chunks: list[NodeWithScore]) -> str:
-        context = "\n".join(_as_context(chunk) for chunk in _in_reading_order(chunks))
+        context = "\n".join(_as_context(chunk) for chunk in in_reading_order(chunks))
         instructions = _ANSWER_INSTRUCTIONS.format(language_rule=self._language_rule(question))
         reply = self._complete(instructions, f"{context}\n\nPregunta: {question}")
         unknown = not reply or _says_it_does_not_know(reply) or reply == self._no_answer
@@ -127,7 +128,7 @@ class Conversation:
         return (response.message.content or "").strip()
 
 
-def _in_reading_order(chunks: list[NodeWithScore]) -> list[NodeWithScore]:
+def in_reading_order(chunks: list[NodeWithScore]) -> list[NodeWithScore]:
     """Cada archivo en su orden, para que una frase partida entre chunks se pueda unir.
 
     Los archivos siguen en el orden de similitud de su primer chunk.

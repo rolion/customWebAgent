@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 
 DEFAULT_CHUNK_SIZE = 512
 DEFAULT_CHUNK_OVERLAP = 50
-DEFAULT_TOP_K = 3
+DEFAULT_TOP_K = 8
 DEFAULT_MAX_UPLOAD_MB = 10
 BYTES_PER_MB = 1024 * 1024
 # SentenceSplitter no cuenta el separador entre metadatos y texto (hasta 2 tokens).

@@ -45,9 +45,33 @@ Los links de Trello requieren el conector de Trello.
 
    La suite por defecto incluye una respuesta real de embeddings grabada en `tests/cassettes/`, que se reproduce sin API key ni costo. Para grabarla de nuevo (gasta crédito): `pytest tests/test_embeddings_recorded.py --record-mode=rewrite`. La grabación guarda los textos enviados: usa solo textos inventados.
 
+## Evaluación del agente
+
+`tests/golden_set.json` tiene 11 preguntas sobre `data/computer-history.pdf`, con la respuesta y las páginas esperadas (número impreso; la app cita el índice del PDF, que es uno más).
+
+```
+pip install -r requirements.txt -r requirements-eval.txt
+playwright install chromium
+pytest -m eval          # gasta crédito (agente gpt-4o-mini y juez de DeepEval gpt-4.1, unos US$ 0,35) y puede tardar unos 20 minutos
+```
+
+Usa un índice temporal con solo el libro (no toca `chroma_db/`) y comprueba:
+
+- Que la página esperada se recupera y se cita en al menos 8 de las 10 preguntas con fuente.
+- Que responde lo que dice el documento, contesta `No lo sé.` fuera de él y corrige la premisa falsa.
+- Faithfulness, AnswerRelevancy y ContextualRecall de DeepEval: 0,7 o más en al menos 8 de 10.
+- Tres preguntas de punta a punta en la UI, con Playwright.
+- Que el costo promedio por pregunta no supere US$ 0,005.
+
+`eval_report.json` (ignorado por git) guarda respuesta, fuentes, métricas, tokens y costo de cada pregunta. El costo es una estimación con los precios de `tests/eval/costs.py`; el del juez va aparte. Contrasta el total con el panel de uso de OpenAI (https://platform.openai.com/usage).
+
+El modelo y el juez varían entre corridas: una pregunta límite puede cambiar de resultado.
+
 ## Documentos
 
-Los documentos del agente van en `data/` (se admiten subcarpetas). El repositorio incluye un ejemplo inventado de cada formato. Git ignora todo lo demás que pongas en `data/`, para que tus documentos no se suban al repositorio.
+Los documentos del agente van en `data/` (se admiten subcarpetas). El repositorio incluye un ejemplo inventado de cada formato y el libro que usa la evaluación. Git ignora todo lo demás que pongas en `data/`, para que tus documentos no se suban al repositorio.
+
+`data/computer-history.pdf` es el capítulo 1, *Technology in Everyday Life and Business*, de OpenStax, publicado por LibreTexts con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se incluye sin cambios. Al estar en `data/`, la app también lo indexa al arrancar; bórralo de tu copia si no lo quieres.
 
 - Formatos: PDF, TXT, DOCX y CSV.
 - TXT y CSV deben estar en UTF-8.
@@ -79,7 +103,7 @@ chunks = embed_chunks(split_documents(load_documents()))
 Desde código, `sync_index()` (`src/webagent/index.py`) devuelve un `VectorStoreIndex` listo para consultar:
 
 ```python
-retriever = sync_index().index.as_retriever(similarity_top_k=3)
+retriever = sync_index().index.as_retriever(similarity_top_k=8)
 ```
 
 Chroma funciona dentro de la aplicación: no hace falta Docker ni contratar un servicio.
@@ -100,7 +124,7 @@ conversation.reset()
 - Responde con `gpt-4o-mini` usando solo los documentos. Si no está en ellos: `No lo sé.` y `fuentes` vacía. El modelo puede equivocarse: comprueba las fuentes.
 - `fuentes` son los archivos (y páginas) entregados al modelo, aunque no haya usado todos.
 - Recuerda los últimos 5 turnos y reformula las repreguntas (una llamada más).
-- `TOP_K` (3) se cambia en `.env`.
+- `TOP_K` (8) se cambia en `.env`.
 - Si mueves la carpeta del proyecto, las fuentes muestran solo el nombre del archivo hasta que borres `chroma_db/` y vuelvas a indexar.
 - Los errores de OpenAI llegan como excepción a quien llama. No actives los logs en `DEBUG`: LlamaIndex escribe en ellos el texto de tus documentos.
 

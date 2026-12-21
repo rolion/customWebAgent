@@ -142,8 +142,8 @@ def entorno_sin_top_k(monkeypatch):
     monkeypatch.delenv("TOP_K", raising=False)
 
 
-@pytest.mark.parametrize("raw, expected", [(None, 3), ("", 3), ("1", 1), (" 4 ", 4), ("100", 100)])
-def test_top_k_sale_del_entorno_y_por_defecto_es_3(entorno_sin_top_k, monkeypatch, raw, expected):
+@pytest.mark.parametrize("raw, expected", [(None, 8), ("", 8), ("1", 1), (" 4 ", 4), ("100", 100)])
+def test_top_k_sale_del_entorno_y_por_defecto_es_8(entorno_sin_top_k, monkeypatch, raw, expected):
     if raw is not None:
         monkeypatch.setenv("TOP_K", raw)
 

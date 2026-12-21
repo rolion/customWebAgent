@@ -104,3 +104,48 @@ def test_el_idioma_de_la_cabecera_llega_al_motor(servido, cabeceras, idioma, fue
 
 def test_el_script_envia_la_misma_cabecera_que_lee_el_servidor():
     assert f'headers.set("{HEADER}", chosen)' in HEAD
+
+
+@pytest.mark.parametrize(
+    "pregunta",
+    [
+        "Who was Grace Hopper?",
+        "Why did Grace Hopper found IBM?",
+        "How much did the ENIAC cost?",
+        "What is the origin of computers?",
+    ],
+)
+def test_sin_idioma_una_pregunta_en_ingles_exige_responder_en_ingles(pregunta):
+    llm = FakeLLM("Answer.")
+
+    conversacion(llm).ask(pregunta)
+
+    assert "write your whole answer in English" in llm.prompt(0)
+
+
+@pytest.mark.parametrize(
+    "pregunta",
+    [
+        "¿Cuánto cuesta?",
+        "cuanto cuesta el capuchino",
+        "¿Qué es the cloud?",
+        "Was kostet der Kaffee?",
+        "Combien coûte le café ?",
+        "IBM 1993",
+    ],
+)
+def test_sin_idioma_otra_pregunta_no_fuerza_el_ingles(pregunta):
+    llm = FakeLLM("Cuesta 14.")
+
+    conversacion(llm).ask(pregunta)
+
+    assert "English" not in llm.prompt(0)
+
+
+def test_con_idioma_elegido_una_pregunta_en_ingles_no_lo_cambia():
+    llm = FakeLLM("Cuesta 14.")
+
+    conversacion(llm, language="es").ask("How much is the coffee?")
+
+    assert "Responde siempre en español" in llm.prompt(0)
+    assert "English" not in llm.prompt(0)
